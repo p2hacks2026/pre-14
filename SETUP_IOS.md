@@ -1,16 +1,29 @@
 # iOS（Xcode）セットアップ
 
-Macで1回だけ行う。
+## 1. Firebase側（Macがない人でも可）
+[Firebaseコンソール](https://console.firebase.google.com/)で行う。利用規約の同意・支払い情報は本人が入力する。
+1. プロジェクトを作成
+2. 「iOSアプリを追加」で、Xcodeの Bundle Identifier と同じ値を登録（`project.yml` の `PRODUCT_BUNDLE_IDENTIFIER`、現在は仮の `com.example.Pre14`）
+3. `GoogleService-Info.plist` をダウンロード
+4. Authentication で「匿名」を有効化
+5. Firestore と Storage を作成（StorageはBlazeプランが必要）
 
-1. Xcode（15以上）をインストール
-2. `brew install xcodegen`
-3. リポジトリ直下で `xcodegen generate` → `Pre14.xcodeproj` が生成される（Gitには入れない）
-4. Firebaseコンソールで iOS アプリを登録し、`GoogleService-Info.plist` を `Pre14/` に置く
-   - Bundle ID は `project.yml` の `PRODUCT_BUNDLE_IDENTIFIER` と一致させる（違う場合は `project.yml` を直す）
-   - plistがないと起動時に `FirebaseApp.configure()` でクラッシュする
-5. `Pre14.xcodeproj` を開き、Signing & Capabilities で自分の Team を選ぶ
-6. 実機を選んで実行 → 「匿名ログインで接続確認」を押して `Firebase: OK` と出れば完了
-   （Firebase側でAuthenticationの匿名ログインを有効にしておく）
+## 2. Xcodeプロジェクトの生成（Mac・最初の1人だけ）
+```bash
+brew install xcodegen
+xcodegen generate
+```
+`project.yml` に Firebase iOS SDK（FirebaseAuth / FirebaseFirestore / FirebaseStorage）のSwiftPM依存が入っている。
+Xcodeで開いてパッケージを解決したら、**`Pre14.xcodeproj` と `Package.resolved`
+（`Pre14.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved`）をコミットしてpush**する（版をそろえるため）。
+2人目以降は `git pull` して `.xcodeproj` を開くだけ。
 
-Firebase SDK は Swift Package Manager（`project.yml` の `packages`）で追加される。初回はパッケージ解決に数分かかる。
-ファイルを追加・削除したら `xcodegen generate` をやり直す。
+## 3. 設定ファイル
+`GoogleService-Info.plist` を `Pre14/App/Pre14App.swift` と同じフォルダ（`Pre14/App/`）にドラッグし、ターゲットにチェックを入れる。
+名前に `(1)` などが付いていたら直す。**plistはコミットしない**（`.gitignore` 済み）。他のメンバーへは直接渡し、各自が同じ場所に置く。
+
+## 4. 実行・確認
+Signing & Capabilities で自分の Team を選び、実機で実行。Xcodeのコンソールに「Firebase接続成功」が出れば完了。
+（確認できるのはAuthまで。FirestoreとStorageは実装時に読み書きを試す）
+
+push前に `git status` で `GoogleService-Info.plist` が含まれていないことを確認する。

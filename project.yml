@@ -15,7 +15,7 @@ targets:
     platform: iOS
     sources:
       - path: Pre14
-      - path: Pre14/GoogleService-Info.plist
+      - path: Pre14/App/GoogleService-Info.plist
         optional: true
     dependencies:
       - package: Firebase
