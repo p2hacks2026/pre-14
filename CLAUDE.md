@@ -13,3 +13,4 @@
 - `GoogleService-Info.plist` はコミットしない（`.gitignore` 済み）。メンバーへは直接渡す。
 - `Package.resolved` はコミットして、Firebase SDKの版をそろえる。
 - Xcodeプロジェクトは `project.yml` から `xcodegen generate` で生成する。ファイルを追加・削除したら再生成する。
+- Bundle IDは `Config/Shared.xcconfig` が共通の値。自分用の上書きは `Config/Local.xcconfig`（Gitに入れない）に書き、`project.pbxproj` や `project.yml` には書かない。

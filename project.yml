@@ -2,7 +2,7 @@
 # .xcodeproj は生成物なのでGit管理しない（コンフリクト防止）。
 name: Pre14
 options:
-  bundleIdPrefix: com.example   # TODO: Firebaseに登録したBundle IDに合わせる
+  bundleIdPrefix: com.p2hacks2026
   deploymentTarget:
     iOS: "17.0"
 packages:
@@ -22,9 +22,12 @@ targets:
         product: FirebaseFirestore
       - package: Firebase
         product: FirebaseStorage
+    configFiles:
+      Debug: Config/Shared.xcconfig
+      Release: Config/Shared.xcconfig
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.Pre14   # TODO: Firebaseと一致させる
+        # PRODUCT_BUNDLE_IDENTIFIER は Config/Shared.xcconfig で設定する（ここに書くと上書きされる）
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES

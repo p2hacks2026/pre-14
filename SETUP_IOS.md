@@ -3,7 +3,7 @@
 ## 1. Firebase側（Macがない人でも可）
 [Firebaseコンソール](https://console.firebase.google.com/)で行う。利用規約の同意・支払い情報は本人が入力する。
 1. プロジェクトを作成
-2. 「iOSアプリを追加」で、Xcodeの Bundle Identifier と同じ値を登録（`project.yml` の `PRODUCT_BUNDLE_IDENTIFIER`、現在は仮の `com.example.Pre14`）
+2. 「iOSアプリを追加」で、Xcodeの Bundle Identifier と同じ値を登録（共通の値は `Config/Shared.xcconfig` の `PRODUCT_BUNDLE_IDENTIFIER`、現在は `com.p2hacks2026.pre14`）
 3. `GoogleService-Info.plist` をダウンロード
 4. Authentication で「匿名」を有効化
 5. Firestore と Storage を作成（StorageはBlazeプランが必要）
@@ -28,3 +28,11 @@ Signing & Capabilities で自分の Team を選び、実機で実行。Xcodeの�
 （確認できるのはAuthまで。FirestoreとStorageは実装時に読み書きを試す）
 
 push前に `git status` で `GoogleService-Info.plist` が含まれていないことを確認する。
+
+## 5. 自分用のBundle IDで実機に入れる（別のApple IDの人）
+同じBundle IDは別のApple IDのTeamでは登録できないので、自分専用のIDに変える。`project.pbxproj` は書き換えない。
+
+1. `Config/Local.xcconfig.example` を `Config/Local.xcconfig` にコピーし、`PRODUCT_BUNDLE_IDENTIFIER` を自分用の値にする（例: `com.p2hacks2026.pre14.名前`）。`Local.xcconfig` はGitに入らない。
+2. Firebaseコンソールの同じプロジェクトに、そのIDでiOSアプリを追加し、`GoogleService-Info.plist` をダウンロードして `Pre14/App/` に置く。
+3. Google CloudのAPIキーの「アプリケーションの制限」に、そのIDを追加する。
+4. Xcodeを開き直し、Signing & Capabilities で Bundle Identifier が自分用の値になっていることを確認して実機で実行する。

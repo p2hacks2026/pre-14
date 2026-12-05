@@ -10,6 +10,7 @@
 		3BE09E940648F08C0496DC0F /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 12B057FC8B5E866A70CAD6E0 /* FirebaseAuth */; };
 		4FCE9C8F9F73191AABC07FFC /* FirebaseServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2448280F62E4F920ECF68131 /* FirebaseServices.swift */; };
 		5B723D030CF12BBF043C6188 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10601E06CCF97FA12FD1E5DB /* ContentView.swift */; };
+		69015EB55F6DD0258C62E84C /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4D057A168233500DFE5789F1 /* GoogleService-Info.plist */; };
 		9465B75BEB89D0E56B650B70 /* Pre14App.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A2101A331AD008D0A9165C /* Pre14App.swift */; };
 		EA91709DC60A7E64890FA9CE /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = A158CA4E60DF7CB86FF58C8F /* FirebaseStorage */; };
 		F6662C440DC7CECE396C67FF /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 1CFBB8B24D5E1E7152F4E827 /* FirebaseFirestore */; };
@@ -18,9 +19,11 @@
 /* Begin PBXFileReference section */
 		10601E06CCF97FA12FD1E5DB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		2448280F62E4F920ECF68131 /* FirebaseServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseServices.swift; sourceTree = "<group>"; };
-		3A0EB00DF3DF3E7F9E141BB8 /* Pre14.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pre14.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		604E289EBE2D0048B585AAB8 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
+		3A0EB00DF3DF3E7F9E141BB8 /* Pre14.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pre14.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4D057A168233500DFE5789F1 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		604E289EBE2D0048B585AAB8 /* .gitkeep */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitkeep; sourceTree = "<group>"; };
 		B9A2101A331AD008D0A9165C /* Pre14App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pre14App.swift; sourceTree = "<group>"; };
+		F4D48AA3A401E4C3DC4EEE6C /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -75,6 +78,7 @@
 		A9C66D6CEC80B6B1F5443CCF /* App */ = {
 			isa = PBXGroup;
 			children = (
+				4D057A168233500DFE5789F1 /* GoogleService-Info.plist */,
 				B9A2101A331AD008D0A9165C /* Pre14App.swift */,
 			);
 			path = App;
@@ -88,9 +92,18 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		CCD623956797125A39B8A73B /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				F4D48AA3A401E4C3DC4EEE6C /* Shared.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
 		F4CE6BECAEBAAD950BECF99F = {
 			isa = PBXGroup;
 			children = (
+				CCD623956797125A39B8A73B /* Config */,
 				354232672D9AC3B3E97CE897 /* Pre14 */,
 				C92B7595FA82654FD3B1EBD3 /* Products */,
 			);
@@ -104,6 +117,7 @@
 			buildConfigurationList = 88E663ACA4875139708F9DA0 /* Build configuration list for PBXNativeTarget "Pre14" */;
 			buildPhases = (
 				5FDB25FC51BC8BCD5966CE24 /* Sources */,
+				835FD65AFEAF8D46BE93ABA6 /* Resources */,
 				521C766F581DB2D3DC95BD75 /* Frameworks */,
 			);
 			buildRules = (
@@ -128,8 +142,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = 5DF0A34AF41C3CD61179EAAD /* Build configuration list for PBXProject "Pre14" */;
 			developmentRegion = en;
@@ -153,6 +165,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		835FD65AFEAF8D46BE93ABA6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				69015EB55F6DD0258C62E84C /* GoogleService-Info.plist in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		5FDB25FC51BC8BCD5966CE24 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -169,10 +192,12 @@
 /* Begin XCBuildConfiguration section */
 		0C9DB5149E6CB1BBF75F2320 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F4D48AA3A401E4C3DC4EEE6C /* Shared.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2LR449Z94N;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "写真の撮影とQRコードの読み取りに使います";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "アルバムに追加する写真を選ぶために使います";
@@ -183,7 +208,6 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.Pre14;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -311,10 +335,12 @@
 		};
 		DD5AD9FC9150B32C5F6370D1 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F4D48AA3A401E4C3DC4EEE6C /* Shared.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2LR449Z94N;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "写真の撮影とQRコードの読み取りに使います";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "アルバムに追加する写真を選ぶために使います";
@@ -325,7 +351,6 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.example.Pre14;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

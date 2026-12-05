@@ -1,0 +1,4 @@
+// このファイルを Local.xcconfig という名前でコピーして使う（Local.xcconfig はGitに入らない）。
+// 自分のApple IDのTeamで、実機に入れるときに使う自分専用のBundle ID。
+// Firebaseに同じ値でiOSアプリを追加し、plistをダウンロードして Pre14/App/ に置く。
+PRODUCT_BUNDLE_IDENTIFIER = com.p2hacks2026.pre14.yourname
