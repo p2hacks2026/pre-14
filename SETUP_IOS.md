@@ -3,7 +3,7 @@
 ## 1. Firebase側（Macがない人でも可）
 [Firebaseコンソール](https://console.firebase.google.com/)で行う。利用規約の同意・支払い情報は本人が入力する。
 1. プロジェクトを作成
-2. 「iOSアプリを追加」で、Xcodeの Bundle Identifier と同じ値を登録（`project.yml` の `PRODUCT_BUNDLE_IDENTIFIER`、現在は仮の `com.example.Pre14`）
+2. 「iOSアプリを追加」で、Xcodeの Bundle Identifier と同じ値を登録（`com.p2hacks2026.pre14`。`project.yml` の `PRODUCT_BUNDLE_IDENTIFIER` と同じ値）
 3. `GoogleService-Info.plist` をダウンロード
 4. Authentication で「匿名」を有効化
 5. Firestore と Storage を作成（StorageはBlazeプランが必要）
