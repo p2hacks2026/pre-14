@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>API_KEY</key>
+	<string>AIzaSyBXk1w4o3OEtg5a4t8Y1HPMwt5ty2jYt8g</string>
+	<key>GCM_SENDER_ID</key>
+	<string>796347502099</string>
+	<key>PLIST_VERSION</key>
+	<string>1</string>
+	<key>BUNDLE_ID</key>
+	<string>com.p2hacks2026.pre14</string>
+	<key>PROJECT_ID</key>
+	<string>pre-14</string>
+	<key>STORAGE_BUCKET</key>
+	<string>pre-14.firebasestorage.app</string>
+	<key>IS_ADS_ENABLED</key>
+	<false></false>
+	<key>IS_ANALYTICS_ENABLED</key>
+	<false></false>
+	<key>IS_APPINVITE_ENABLED</key>
+	<true></true>
+	<key>IS_GCM_ENABLED</key>
+	<true></true>
+	<key>IS_SIGNIN_ENABLED</key>
+	<true></true>
+	<key>GOOGLE_APP_ID</key>
+	<string>1:796347502099:ios:08a97b14a8ea928c6ab9e6</string>
+</dict>
+</plist>
