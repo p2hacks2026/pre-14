@@ -1,0 +1,6 @@
+// 全員共通の設定（Gitに入れる）
+// Bundle ID は Firebaseに登録した値。
+PRODUCT_BUNDLE_IDENTIFIER = com.p2hacks2026.pre14
+
+// 自分用の上書き（Gitに入れない）。ファイルが無くてもエラーにならない。
+#include? "Local.xcconfig"
