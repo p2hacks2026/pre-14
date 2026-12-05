@@ -384,3 +384,15 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 
 # End of https://www.toptal.com/developers/gitignore/api/python,unity,node
+
+### Xcode / Swift ###
+xcuserdata/
+DerivedData/
+build/
+.build/
+.swiftpm/
+*.xcuserstate
+
+### Firebase ###
+# 他のメンバーへは直接渡す（コミットしない）
+GoogleService-Info.plist
