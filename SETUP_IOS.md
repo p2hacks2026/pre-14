@@ -20,7 +20,8 @@ Xcodeで開いてパッケージを解決したら、**`Pre14.xcodeproj` と `Pa
 
 ## 3. 設定ファイル
 `GoogleService-Info.plist` を `Pre14/App/Pre14App.swift` と同じフォルダ（`Pre14/App/`）にドラッグし、ターゲットにチェックを入れる。
-名前に `(1)` などが付いていたら直す。**plistはコミットしない**（`.gitignore` 済み）。他のメンバーへは直接渡し、各自が同じ場所に置く。
+名前に `(1)` などが付いていたら直す。plistを置いたあとは `xcodegen generate` をやり直す（Xcodeへドラッグした場合は不要）。
+plistがない状態でもビルドは通る（起動すると `FirebaseApp.configure()` でクラッシュする）。**plistはコミットしない**（`.gitignore` 済み）。他のメンバーへは直接渡し、各自が同じ場所に置く。
 
 ## 4. 実行・確認
 Signing & Capabilities で自分の Team を選び、実機で実行。Xcodeのコンソールに「Firebase接続成功」が出れば完了。
