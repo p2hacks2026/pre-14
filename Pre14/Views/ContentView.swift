@@ -14,6 +14,7 @@ struct ContentView: View {
             }
         }
         .environmentObject(store)
+        .task { store.syncToFirestore() }   // 前回の保存に失敗していても、起動時にもう一度送る
         .animation(.default, value: store.profile == nil)
     }
 }

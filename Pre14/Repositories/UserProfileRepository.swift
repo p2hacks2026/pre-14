@@ -11,12 +11,16 @@ enum UserProfileRepository {
             return
         }
 
-        var data: [String: Any] = ["name": profile.name]
-        if let iconURL = profile.iconURL {
-            data["iconURL"] = iconURL
-        } else {
-            data["iconURL"] = NSNull()
-        }
+        // 未入力の項目は null で保存する（merge: true なので、消した項目も反映される）
+        let data: [String: Any] = [
+            "name": profile.name,
+            "iconURL": profile.iconURL ?? NSNull(),
+            "userID": profile.userID ?? NSNull(),
+            "location": profile.location ?? NSNull(),
+            "zodiac": profile.zodiac ?? NSNull(),
+            "mbti": profile.mbti ?? NSNull(),
+            "bio": profile.bio ?? NSNull(),
+        ]
 
         Firebase.db.collection("users").document(profile.id)
             .setData(data, merge: true) { error in

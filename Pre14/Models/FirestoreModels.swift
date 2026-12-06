@@ -5,11 +5,32 @@ struct UserProfile: Identifiable {
     let id: String
     let name: String
     let iconURL: String?
+    /// アプリ内で使う公開ID（@nao0701 の部分）。
+    let userID: String?
+    /// 以下は設定画面の任意項目。未入力は nil。
+    let location: String?
+    let zodiac: String?
+    let mbti: String?
+    let bio: String?
 
-    init(id: String, name: String, iconURL: String? = nil) {
+    init(
+        id: String,
+        name: String,
+        iconURL: String? = nil,
+        userID: String? = nil,
+        location: String? = nil,
+        zodiac: String? = nil,
+        mbti: String? = nil,
+        bio: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.iconURL = iconURL
+        self.userID = userID
+        self.location = location
+        self.zodiac = zodiac
+        self.mbti = mbti
+        self.bio = bio
     }
 
     init(document: DocumentSnapshot) throws {
@@ -17,14 +38,17 @@ struct UserProfile: Identifiable {
         guard let name = data["name"] as? String else {
             throw FirestoreModelError.invalidField("name", documentPath: document.reference.path)
         }
+        let path = document.reference.path
 
         self.id = document.documentID
         self.name = name
-        self.iconURL = try FirestoreDocumentDecoder.optionalString(
-            "iconURL",
-            in: data,
-            documentPath: document.reference.path
-        )
+        self.iconURL = try FirestoreDocumentDecoder.optionalString("iconURL", in: data, documentPath: path)
+        // 追加フィールドは、古いドキュメントに無くても読めるようにする
+        self.userID = try FirestoreDocumentDecoder.optionalString("userID", in: data, documentPath: path)
+        self.location = try FirestoreDocumentDecoder.optionalString("location", in: data, documentPath: path)
+        self.zodiac = try FirestoreDocumentDecoder.optionalString("zodiac", in: data, documentPath: path)
+        self.mbti = try FirestoreDocumentDecoder.optionalString("mbti", in: data, documentPath: path)
+        self.bio = try FirestoreDocumentDecoder.optionalString("bio", in: data, documentPath: path)
     }
 }
 

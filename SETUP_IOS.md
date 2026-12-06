@@ -38,6 +38,11 @@ push前に `git status` で `GoogleService-Info.plist` が含まれていない�
 users/{uid}
   name: String
   iconURL: String | null
+  userID: String | null      // 公開ID（英小文字・数字・_ の3〜20文字）
+  location: String | null    // 任意
+  zodiac: String | null      // 任意（例: かに座）
+  mbti: String | null        // 任意（例: ENFP）
+  bio: String | null         // 任意（一言）
 
 albums/{pairKey}
   memberUIDs: [uid1, uid2]

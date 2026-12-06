@@ -1,3 +1,4 @@
+import FirebaseAuth
 import Foundation
 
 /// 自分のプロフィール。いまは端末内（UserDefaults）に保存するだけ。Firestoreへの保存は別タスク。
@@ -26,6 +27,25 @@ struct MyProfile: Codable, Equatable {
     }
 
     var isValid: Bool { isNameValid && isIDValid }
+}
+
+extension MyProfile {
+    /// Firestoreの `users/{uid}` 用に変換する。空の任意項目は nil（null で保存）にする。
+    func firestoreProfile(uid: String) -> UserProfile {
+        func orNil(_ value: String) -> String? {
+            let trimmed = value.trimmingCharacters(in: .whitespaces)
+            return trimmed.isEmpty ? nil : trimmed
+        }
+        return UserProfile(
+            id: uid,
+            name: name.trimmingCharacters(in: .whitespaces),
+            userID: orNil(userID),
+            location: orNil(location),
+            zodiac: orNil(zodiac),
+            mbti: orNil(mbti),
+            bio: orNil(bio)
+        )
+    }
 }
 
 enum Zodiac {
@@ -59,10 +79,40 @@ final class ProfileStore: ObservableObject {
         }
     }
 
+    /// 端末に保存し、Firestoreにも保存する。
     func save(_ profile: MyProfile) {
         self.profile = profile
         if let data = try? JSONEncoder().encode(profile) {
             defaults.set(data, forKey: key)
+        }
+        syncToFirestore()
+    }
+
+    /// Firestoreの `users/{uid}` に、端末のプロフィールを書き込む。失敗しても端末内には残るので、
+    /// 次回起動時にもう一度試す（ContentViewから呼ぶ）。
+    func syncToFirestore() {
+        guard let profile else { return }
+        ensureSignedIn { uid in
+            FirestoreRepository.saveUserProfile(profile.firestoreProfile(uid: uid)) { result in
+                if case .failure(let error) = result {
+                    print("プロフィールのFirestore保存に失敗: \(error)")
+                }
+            }
+        }
+    }
+
+    /// 匿名ログインが終わっていなければ、ここでログインしてから実行する。
+    private func ensureSignedIn(_ action: @escaping (String) -> Void) {
+        if let uid = Firebase.auth.currentUser?.uid {
+            action(uid)
+            return
+        }
+        Firebase.auth.signInAnonymously { result, error in
+            if let uid = result?.user.uid {
+                action(uid)
+            } else {
+                print("匿名ログインに失敗: \(String(describing: error))")
+            }
         }
     }
 }
