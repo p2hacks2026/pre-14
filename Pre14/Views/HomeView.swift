@@ -1,19 +1,31 @@
 import SwiftUI
 
-/// ホーム（友達一覧）。Figma「01 ホーム」。見た目のみ（データは仮）。
+/// 見せ方の案（Figma「案：ホームの見せ方」）。決まるまで切り替えて見比べる。
+enum HomeStyle: String, CaseIterable, Identifiable {
+    case b   // 案B: 正方形カードのグリッド
+    case c   // 案C: 横長カードのリスト
+
+    var id: String { rawValue }
+    var label: String { self == .b ? "B案" : "C案" }
+}
+
+/// 01 ホーム（友達一覧）。見た目のみ（データは仮）。
 struct HomeView: View {
+    @EnvironmentObject private var store: ProfileStore
+    @AppStorage("homeStyle") private var style: HomeStyle = .b
+    @State private var showMy = false
     private let friends = HomeFriend.samples
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            Color.appBase.ignoresSafeArea()
-            GlowBackground()
+        ZStack {
+            ScreenBackground(glows: GlowPreset.home)
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     header
-                    ForEach(friends) { friend in
-                        FriendCardView(friend: friend)
+                    switch style {
+                    case .b: gridB
+                    case .c: listC
                     }
                 }
                 .padding(.horizontal, 20)
@@ -21,10 +33,15 @@ struct HomeView: View {
                 .padding(.bottom, 24)
             }
         }
+        .sheet(isPresented: $showMy) {
+            MyView()
+        }
     }
 
+    // MARK: ヘッダー
+
     private var header: some View {
-        HStack(alignment: .top) {
+        HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("クリオネ")
                     .font(.system(size: 34, weight: .bold))
@@ -34,113 +51,118 @@ struct HomeView: View {
                     .foregroundStyle(Color.appTextSub)
             }
             Spacer()
-            AvatarView(initial: "な", colors: (0xFF9B8E, 0xE9E4DA), size: 48)
-                .padding(.top, 6)
+            styleSwitcher
+                .padding(.top, 10)
+            Button { showMy = true } label: {
+                AvatarView(initial: store.profile?.initial ?? "", colors: (0xFF9B8E, 0xE9E4DA), size: 48)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 6)
+        }
+    }
+
+    /// デザイン案の切り替え（見比べ用。案が決まったら削除する）。
+    private var styleSwitcher: some View {
+        HStack(spacing: 0) {
+            ForEach(HomeStyle.allCases) { option in
+                Button { style = option } label: {
+                    Text(option.label)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(style == option ? Color.appBase : Color.appText)
+                        .frame(width: 40, height: 28)
+                        .background(style == option ? Color.appText : Color.clear, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(2)
+        .glassBackground(Capsule())
+    }
+
+    // MARK: 案B（正方形カードのグリッド）
+
+    private var gridB: some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+            ForEach(friends) { friend in
+                SquareCardView(friend: friend)
+            }
+        }
+    }
+
+    // MARK: 案C（横長カードのリスト）
+
+    private var listC: some View {
+        VStack(spacing: 16) {
+            ForEach(friends) { friend in
+                RowCardView(friend: friend)
+            }
         }
     }
 }
 
-// MARK: - 背景の光（Figmaの Glow ×3）
+// MARK: - カード
 
-/// FigmaのGlowはSVG素材だが取得できなかったため、色の変数を使ったRadialGradientで近似している。
-private struct GlowBackground: View {
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            glow(.glowCyan, size: 480, x: -200, y: 180)   // 左・中段
-            glow(.glowCoral, size: 460, x: 120, y: 480)   // 右・下
-            glow(.glowMilk, size: 420, x: 10, y: -170)    // 上
-        }
-        // 子のサイズ（480など）で位置がずれないよう、画面いっぱいの枠の左上に固定する
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .clipped()
-        .allowsHitTesting(false)
-        .ignoresSafeArea()
-    }
-
-    /// x, y は 402×874 のデザイン上の左上座標。
-    private func glow(_ color: Color, size: CGFloat, x: CGFloat, y: CGFloat) -> some View {
-        Circle()
-            .fill(RadialGradient(colors: [color, color.opacity(0)], center: .center, startRadius: 0, endRadius: size / 2))
-            .frame(width: size, height: size)
-            .offset(x: x, y: y)
-    }
-}
-
-// MARK: - 友達カード
-
-struct FriendCardView: View {
+/// 案B: 正方形の友達カード。
+private struct SquareCardView: View {
     let friend: HomeFriend
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                AvatarView(initial: friend.initial, colors: friend.avatarColors, size: 52)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(friend.name)
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(Color.appText)
-                    Text(friend.subtitle)
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color.appTextSub)
-                }
-            }
+        ZStack(alignment: .bottomLeading) {
+            figmaGradient(friend.colors.0, friend.colors.1)
+            LinearGradient(colors: [Color.appBase.opacity(0.1), Color.appBase.opacity(0.65)], startPoint: .top, endPoint: .bottom)
 
-            HStack(spacing: 8) {
-                ForEach(friend.photoColors.indices, id: \.self) { index in
-                    let colors = friend.photoColors[index]
-                    RoundedRectangle(cornerRadius: Radius.photo)
-                        .fill(figmaGradient(colors.0, colors.1))
-                        .frame(width: 64, height: 64)
-                }
-                Spacer(minLength: 0)
-                AddPhotoButton()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(friend.name)
+                    .font(.system(size: 20, weight: .bold))
+                Text(friend.subtitle)
+                    .font(.system(size: 11))
+                    .opacity(0.85)
             }
+            .foregroundStyle(Color.appText)
+            .padding(.leading, 13)
+            .padding(.bottom, 16)
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: Radius.card)
-                .fill(.ultraThinMaterial)
-                .overlay(RoundedRectangle(cornerRadius: Radius.card).fill(Color.appGlass))
-        )
-        .overlay(RoundedRectangle(cornerRadius: Radius.card).stroke(Color.appGlassStroke, lineWidth: 1))
+        .aspectRatio(1, contentMode: .fit)
+        .overlay(alignment: .topTrailing) {
+            AddPhotoButton(size: 40).padding(8)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card))
+        .overlay(RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
     }
 }
 
-// MARK: - 部品
-
-struct AvatarView: View {
-    let initial: String
-    let colors: (UInt32, UInt32)
-    let size: CGFloat
+/// 案C: 横長の友達カード。
+private struct RowCardView: View {
+    let friend: HomeFriend
 
     var body: some View {
-        Circle()
-            .fill(figmaGradient(colors.0, colors.1))
-            .frame(width: size, height: size)
-            .overlay(
-                Text(initial)
-                    .font(.system(size: size / 2, weight: .bold))
-                    .foregroundStyle(Color.appBase)
-            )
-            .overlay(Circle().stroke(Color.appGlassStroke, lineWidth: 1.5))
+        HStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 16)
+                .fill(figmaGradient(friend.colors.0, friend.colors.1))
+                .frame(width: 96, height: 96)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(friend.name)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(Color.appText)
+                Text(friend.subtitle)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.appTextSub)
+            }
+            Spacer(minLength: 0)
+            AddPhotoButton(size: 44)
+        }
+        .padding(12)
+        .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
     }
 }
 
 /// 「＋」ボタン（写真を追加）。動作は未実装。
 private struct AddPhotoButton: View {
+    let size: CGFloat
+
     var body: some View {
-        Button {
-            // TODO: 写真の追加（別タスク）
-        } label: {
-            Image(systemName: "plus")
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(Color.appAccent)
-                .frame(width: 44, height: 44)
-                .background(.ultraThinMaterial, in: Circle())
-                .overlay(Circle().stroke(Color.appGlassStroke, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
+        // TODO: 写真の追加（別タスク）
+        GlassCircleButton(systemName: "plus", size: size) {}
     }
 }
 
@@ -149,30 +171,17 @@ private struct AddPhotoButton: View {
 struct HomeFriend: Identifiable {
     let id = UUID()
     let name: String
-    let initial: String
     let subtitle: String
-    let avatarColors: (UInt32, UInt32)
-    let photoColors: [(UInt32, UInt32)]
+    /// カードの色（Figmaのグラデーション。写真が入るまでの仮）
+    let colors: (UInt32, UInt32)
 
     static let samples: [HomeFriend] = [
-        HomeFriend(
-            name: "さよ", initial: "さ", subtitle: "出会って42日・写真12枚",
-            avatarColors: (0x5FA8D3, 0xE9E4DA),
-            photoColors: [(0x2E5A7A, 0xFF9B8E), (0x3B6E8F, 0xE9E4DA), (0x1F3B57, 0x5FA8D3)]
-        ),
-        HomeFriend(
-            name: "ゆい", initial: "ゆ", subtitle: "出会って18日・写真5枚",
-            avatarColors: (0xFF9B8E, 0xE9E4DA),
-            photoColors: [(0x7C5A8F, 0xFF6B5E), (0x4A7F8C, 0xF4EFE6), (0x2B4466, 0xC9A27A)]
-        ),
-        HomeFriend(
-            name: "たく", initial: "た", subtitle: "出会って3日・写真2枚",
-            avatarColors: (0x7C8FD6, 0x5FA8D3),
-            photoColors: [(0x2E5A7A, 0xFF9B8E), (0x3B6E8F, 0xE9E4DA), (0x1F3B57, 0x5FA8D3)]
-        ),
+        HomeFriend(name: "さよ", subtitle: "出会って42日・写真12枚", colors: (0x2E5A7A, 0xFF9B8E)),
+        HomeFriend(name: "ゆい", subtitle: "出会って18日・写真5枚", colors: (0x7C5A8F, 0xFF6B5E)),
+        HomeFriend(name: "たく", subtitle: "出会って3日・写真2枚", colors: (0x1F3B57, 0x5FA8D3)),
     ]
 }
 
 #Preview {
-    HomeView()
+    HomeView().environmentObject(ProfileStore.preview)
 }
