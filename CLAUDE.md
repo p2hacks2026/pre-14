@@ -14,3 +14,8 @@
 - `Package.resolved` はコミットして、Firebase SDKの版をそろえる。
 - Xcodeプロジェクトは `project.yml` から `xcodegen generate` で生成する。ファイルを追加・削除したら再生成する。
 - Bundle IDは `Config/Shared.xcconfig` が共通の値。自分用の上書きは `Config/Local.xcconfig`（Gitに入れない）に書き、`project.pbxproj` や `project.yml` には書かない。
+
+## ブランチとPR
+- 運用は `CONTRIBUTING.md` を参照する。`main` へ直接pushしない。
+- PRは `.github/pull_request_template.md` の項目に沿って書く。
+- UIに差分があるPRは、変更前後のスクリーンショットを説明に載せる。Claudeはシミュレーターや実機の画面を撮れないので、スクリーンショット欄を残したまま、人に貼ってもらうよう伝える。
