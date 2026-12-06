@@ -104,20 +104,23 @@ struct GlowBackground: View {
     let glows: [GlowSpec]
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(glows.indices, id: \.self) { index in
-                let glow = glows[index]
-                Circle()
-                    .fill(RadialGradient(colors: [glow.color, glow.color.opacity(0)], center: .center, startRadius: 0, endRadius: glow.size / 2))
-                    .frame(width: glow.size, height: glow.size)
-                    .offset(x: glow.x, y: glow.y)
+        // 光の円は画面より大きい（480pt など）。大きさが親のレイアウトに影響すると、画面が横に広がって
+        // 左右の余白（20pt）が欠けるので、`Color.clear` の上に重ねる（重ねたものは、親の大きさを変えない）。
+        Color.clear
+            .overlay(alignment: .topLeading) {
+                ZStack(alignment: .topLeading) {
+                    ForEach(glows.indices, id: \.self) { index in
+                        let glow = glows[index]
+                        Circle()
+                            .fill(RadialGradient(colors: [glow.color, glow.color.opacity(0)], center: .center, startRadius: 0, endRadius: glow.size / 2))
+                            .frame(width: glow.size, height: glow.size)
+                            .offset(x: glow.x, y: glow.y)
+                    }
+                }
             }
-        }
-        // 子のサイズで位置がずれないよう、画面いっぱいの枠の左上に固定する
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .clipped()
-        .allowsHitTesting(false)
-        .ignoresSafeArea()
+            .clipped()
+            .allowsHitTesting(false)
+            .ignoresSafeArea()
     }
 }
 

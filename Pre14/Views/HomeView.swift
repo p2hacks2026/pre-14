@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// 見せ方の案（Figma「案：ホームの見せ方」）。決まるまで切り替えて見比べる。
+/// 友達一覧の見せ方（Figma「01 ホーム（リスト）」「02 ホーム（グリッド）」）。
 enum HomeStyle: String, CaseIterable, Identifiable {
-    case b   // 案B: 正方形カードのグリッド
-    case c   // 案C: 横長カードのリスト
+    case list   // 横長カードのリスト
+    case grid   // 正方形カードのグリッド
 
     var id: String { rawValue }
-    var label: String { self == .b ? "B案" : "C案" }
+    var label: String { self == .list ? "リスト" : "グリッド" }
 }
 
 /// 01 ホーム（友達一覧）。友達を押すとアルバムへ、右上のアイコンでMyを開く。
@@ -14,7 +14,7 @@ struct HomeView: View {
     @EnvironmentObject private var store: ProfileStore
     @EnvironmentObject private var friends: FriendsStore
     @EnvironmentObject private var invites: InviteCoordinator
-    @AppStorage("homeStyle") private var style: HomeStyle = .b
+    @AppStorage("homeStyle") private var style: HomeStyle = .list
     @State private var path: [Route] = []
     @State private var showMy = false
     @Environment(\.scenePhase) private var scenePhase
@@ -27,9 +27,10 @@ struct HomeView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         header
+                        styleSwitcher
                         switch style {
-                        case .b: gridB
-                        case .c: listC
+                        case .list: listView
+                        case .grid: gridView
                         }
                     }
                     .padding(.horizontal, 20)
@@ -87,8 +88,6 @@ struct HomeView: View {
                     .foregroundStyle(Color.appTextSub)
             }
             Spacer()
-            styleSwitcher
-                .padding(.top, 10)
             Button { showMy = true } label: {
                 AvatarView(initial: store.profile?.initial ?? "", colors: (0xFF9B8E, 0xE9E4DA), size: 48)
             }
@@ -97,27 +96,28 @@ struct HomeView: View {
         }
     }
 
-    /// デザイン案の切り替え（見比べ用。案が決まったら削除する）。
+    /// 表示の切り替え（Figma: 表示切り替え）。選んだほうを、画面を閉じても覚えておく。
     private var styleSwitcher: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 2) {
             ForEach(HomeStyle.allCases) { option in
                 Button { style = option } label: {
                     Text(option.label)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: 12, weight: style == option ? .bold : .medium))
                         .foregroundStyle(style == option ? Color.appBase : Color.appText)
-                        .frame(width: 40, height: 28)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 6)
                         .background(style == option ? Color.appText : Color.clear, in: Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(2)
+        .padding(3)
         .glassBackground(Capsule())
     }
 
-    // MARK: 案B（正方形カードのグリッド）
+    // MARK: グリッド（正方形カード）
 
-    private var gridB: some View {
+    private var gridView: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
             ForEach(friends.friends) { friend in
                 SquareCardView(friend: friend)
@@ -126,9 +126,9 @@ struct HomeView: View {
         }
     }
 
-    // MARK: 案C（横長カードのリスト）
+    // MARK: リスト（横長カード）
 
-    private var listC: some View {
+    private var listView: some View {
         VStack(spacing: 16) {
             ForEach(friends.friends) { friend in
                 RowCardView(friend: friend)
@@ -140,7 +140,7 @@ struct HomeView: View {
 
 // MARK: - カード
 
-/// 案B: 正方形の友達カード。
+/// グリッドの正方形の友達カード。
 private struct SquareCardView: View {
     let friend: Friend
 
@@ -174,7 +174,7 @@ private struct SquareCardView: View {
     }
 }
 
-/// 案C: 横長の友達カード。
+/// リストの横長の友達カード。
 private struct RowCardView: View {
     let friend: Friend
 

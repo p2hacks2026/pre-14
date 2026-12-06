@@ -48,7 +48,11 @@ service cloud.firestore {
     // アルバム: 2人のメンバーだけが読み書きできる。
     // 既知の弱点: 作るときに、相手が同意したかは確認していない（招待の確認はアプリ側だけ）。
     match /albums/{albumId} {
-      allow read: if isMember(resource.data);
+      // get: まだ無いアルバムを読む（作る前の確認。トランザクションの最初の読み取り）ときは resource が null になる。
+      //      その場合も許可しないと、新しいアルバムを作れない。存在しないものなので、漏れる情報は無い。
+      // list: 一覧（arrayContains で自分のアルバムを探す）は、メンバーのものだけ。
+      allow get: if signedIn() && (resource == null || isMember(resource.data));
+      allow list: if isMember(resource.data);
       allow create: if signedIn()
         && request.resource.data.memberUIDs.size() == 2
         && request.auth.uid in request.resource.data.memberUIDs;
