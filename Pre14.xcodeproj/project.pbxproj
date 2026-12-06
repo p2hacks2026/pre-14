@@ -8,6 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		3BE09E940648F08C0496DC0F /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 12B057FC8B5E866A70CAD6E0 /* FirebaseAuth */; };
+		A10000000000000000000001 /* FirestoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* FirestoreModels.swift */; };
+		A10000000000000000000002 /* AlbumRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* AlbumRepository.swift */; };
+		A10000000000000000000003 /* CommentRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* CommentRepository.swift */; };
+		A10000000000000000000004 /* FirestoreRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* FirestoreRepository.swift */; };
+		A10000000000000000000005 /* FirestoreRepositoryError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* FirestoreRepositoryError.swift */; };
+		A10000000000000000000006 /* PhotoRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* PhotoRepository.swift */; };
+		A10000000000000000000007 /* PhotoStorageRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* PhotoStorageRepository.swift */; };
+		A10000000000000000000008 /* UserProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* UserProfileRepository.swift */; };
 		4FCE9C8F9F73191AABC07FFC /* FirebaseServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2448280F62E4F920ECF68131 /* FirebaseServices.swift */; };
 		5B723D030CF12BBF043C6188 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10601E06CCF97FA12FD1E5DB /* ContentView.swift */; };
 		69015EB55F6DD0258C62E84C /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4D057A168233500DFE5789F1 /* GoogleService-Info.plist */; };
@@ -17,6 +25,14 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A20000000000000000000001 /* FirestoreModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreModels.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* AlbumRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumRepository.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* CommentRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentRepository.swift; sourceTree = "<group>"; };
+		A20000000000000000000004 /* FirestoreRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreRepository.swift; sourceTree = "<group>"; };
+		A20000000000000000000005 /* FirestoreRepositoryError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreRepositoryError.swift; sourceTree = "<group>"; };
+		A20000000000000000000006 /* PhotoRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoRepository.swift; sourceTree = "<group>"; };
+		A20000000000000000000007 /* PhotoStorageRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStorageRepository.swift; sourceTree = "<group>"; };
+		A20000000000000000000008 /* UserProfileRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserProfileRepository.swift; sourceTree = "<group>"; };
 		10601E06CCF97FA12FD1E5DB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		2448280F62E4F920ECF68131 /* FirebaseServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseServices.swift; sourceTree = "<group>"; };
 		3A0EB00DF3DF3E7F9E141BB8 /* Pre14.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pre14.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -54,6 +70,13 @@
 		3E6B58E8B57BDE1AEB1DFF8A /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				A20000000000000000000002 /* AlbumRepository.swift */,
+				A20000000000000000000003 /* CommentRepository.swift */,
+				A20000000000000000000004 /* FirestoreRepository.swift */,
+				A20000000000000000000005 /* FirestoreRepositoryError.swift */,
+				A20000000000000000000006 /* PhotoRepository.swift */,
+				A20000000000000000000007 /* PhotoStorageRepository.swift */,
+				A20000000000000000000008 /* UserProfileRepository.swift */,
 				2448280F62E4F920ECF68131 /* FirebaseServices.swift */,
 			);
 			path = Services;
@@ -62,6 +85,7 @@
 		484E84C957ACC4BAB23181C7 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				A20000000000000000000001 /* FirestoreModels.swift */,
 				604E289EBE2D0048B585AAB8 /* .gitkeep */,
 			);
 			path = Models;
@@ -181,6 +205,14 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000001 /* FirestoreModels.swift in Sources */,
+				A10000000000000000000002 /* AlbumRepository.swift in Sources */,
+				A10000000000000000000003 /* CommentRepository.swift in Sources */,
+				A10000000000000000000004 /* FirestoreRepository.swift in Sources */,
+				A10000000000000000000005 /* FirestoreRepositoryError.swift in Sources */,
+				A10000000000000000000006 /* PhotoRepository.swift in Sources */,
+				A10000000000000000000007 /* PhotoStorageRepository.swift in Sources */,
+				A10000000000000000000008 /* UserProfileRepository.swift in Sources */,
 				5B723D030CF12BBF043C6188 /* ContentView.swift in Sources */,
 				4FCE9C8F9F73191AABC07FFC /* FirebaseServices.swift in Sources */,
 				9465B75BEB89D0E56B650B70 /* Pre14App.swift in Sources */,
