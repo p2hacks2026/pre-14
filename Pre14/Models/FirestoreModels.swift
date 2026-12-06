@@ -5,11 +5,30 @@ struct UserProfile: Identifiable {
     let id: String
     let name: String
     let iconURL: String?
+    let publicID: String?
+    let zodiacSign: String?
+    let mbti: String?
+    let location: String?
+    let bio: String?
 
-    init(id: String, name: String, iconURL: String? = nil) {
+    init(
+        id: String,
+        name: String,
+        iconURL: String? = nil,
+        publicID: String? = nil,
+        zodiacSign: String? = nil,
+        mbti: String? = nil,
+        location: String? = nil,
+        bio: String? = nil
+    ) {
         self.id = id
         self.name = name
         self.iconURL = iconURL
+        self.publicID = publicID
+        self.zodiacSign = zodiacSign
+        self.mbti = mbti
+        self.location = location
+        self.bio = bio
     }
 
     init(document: DocumentSnapshot) throws {
@@ -25,6 +44,40 @@ struct UserProfile: Identifiable {
             in: data,
             documentPath: document.reference.path
         )
+        self.publicID = try FirestoreDocumentDecoder.optionalString(
+            "publicID",
+            in: data,
+            documentPath: document.reference.path
+        )
+        self.zodiacSign = try FirestoreDocumentDecoder.optionalString(
+            "zodiacSign",
+            in: data,
+            documentPath: document.reference.path
+        )
+        self.mbti = try FirestoreDocumentDecoder.optionalString(
+            "mbti",
+            in: data,
+            documentPath: document.reference.path
+        )
+        self.location = try FirestoreDocumentDecoder.optionalString(
+            "location",
+            in: data,
+            documentPath: document.reference.path
+        )
+        self.bio = try FirestoreDocumentDecoder.optionalString(
+            "bio",
+            in: data,
+            documentPath: document.reference.path
+        )
+    }
+}
+
+enum PublicIDPolicy {
+    static func isValid(_ value: String) -> Bool {
+        guard value.range(of: "^[A-Za-z0-9._-]{5,20}$", options: .regularExpression) != nil else {
+            return false
+        }
+        return !(value.hasPrefix("__") && value.hasSuffix("__"))
     }
 }
 
