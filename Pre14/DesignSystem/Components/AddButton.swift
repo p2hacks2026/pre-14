@@ -6,11 +6,11 @@ struct AddButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "plus")
-                .font(.system(size: 18, weight: .semibold))
+            Image(icon: .add)
+                .iconStyle()
         }
         .buttonStyle(AddButtonStyle())
-        .accessibilityLabel("追加")
+        .accessibilityLabel(AppIcon.add.label)
     }
 }
 

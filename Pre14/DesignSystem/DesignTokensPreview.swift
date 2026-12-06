@@ -33,6 +33,36 @@ struct DesignTokensPreview: View {
                             .textStyle(style)
                     }
                 }
+
+                Text("アイコン").textStyle(.titleMedium)
+                Text("SF Symbols・Semibold。大きさは IconSize（14／18／24）から選ぶ")
+                    .textStyle(.caption)
+                    .foregroundStyle(Color.textSub)
+                HStack(spacing: Spacing.s16) {
+                    ForEach(IconSize.allCases, id: \.self) { size in
+                        VStack(spacing: Spacing.s4) {
+                            Image(icon: .camera).iconStyle(size)
+                                .frame(height: 28)
+                            Text("\(String(describing: size)) \(Int(size.rawValue))")
+                                .textStyle(.caption)
+                                .foregroundStyle(Color.textSub)
+                        }
+                    }
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: Spacing.gap)], spacing: Spacing.gap) {
+                    ForEach(AppIcon.allCases) { icon in
+                        VStack(spacing: Spacing.s4) {
+                            Image(icon: icon)
+                                .iconStyle()
+                                .frame(width: 44, height: 44)
+                                .glassSurface(in: Circle())
+                            Text(String(describing: icon)).textStyle(.caption)
+                            Text(icon.label)
+                                .textStyle(.captionSmall)
+                                .foregroundStyle(Color.textSub)
+                        }
+                    }
+                }
             }
             .foregroundStyle(Color.textMain)
             .padding(.horizontal, Spacing.screen)
