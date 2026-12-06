@@ -36,6 +36,8 @@ targets:
       base:
         # PRODUCT_BUNDLE_IDENTIFIER は Config/Shared.xcconfig で設定する（ここに書くと上書きされる）
         GENERATE_INFOPLIST_FILE: YES
+        # 色は Pre14/DesignSystem/AppColors.swift で名前をつけるので、Xcode の自動生成（Color.base など）は切る（名前の重複を防ぐ）
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_NSCameraUsageDescription: 写真の撮影に使います
