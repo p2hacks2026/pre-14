@@ -38,6 +38,14 @@ push前に `git status` で `GoogleService-Info.plist` が含まれていない�
 users/{uid}
   name: String
   iconURL: String | null
+  publicID: String | null
+  zodiacSign: String | null
+  mbti: String | null
+  location: String | null
+  bio: String | null
+
+publicIDs/{publicID}
+  uid: String
 
 albums/{pairKey}
   memberUIDs: [uid1, uid2]
@@ -59,6 +67,9 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 ```
 
 - `pairKey`はUIDを昇順に並べ、各UIDをUTF-8バイト長付きで連結した文字列のSHA-256。2人の順序によらず同じIDになる。
+- `users/{uid}`の`uid`はFirebase AuthのUID。画面表示用の`publicID`とは別で、公開IDは5〜20文字の英数字・ピリオド・アンダースコア・ハイフンを使い、大文字小文字を区別する。Firestore予約形式の`__...__`は使用できない。
+- `publicIDs/{publicID}`は公開IDからUIDを引くための対応表。公開IDの設定・変更はトランザクションで一意性を確保し、変更時に以前の公開IDを解放する。
+- `zodiacSign`、`mbti`、`location`、`bio`は任意項目。所在地はGPSではなく、ユーザーが入力した地域名を保存する。
 - 写真はFirebase Storageの`albums/{pairKey}/photos/{photoID}.jpg`に保存し、FirestoreにはダウンロードURLではなく`imagePath`を保存する。
 - `lastUpdatedAt`はアルバム作成時は`null`とし、写真登録時だけサーバー時刻に更新する。コメント投稿時は更新しない。
 - 写真の複数投稿は、選択順の配列で`postPhotos`に渡す（1回につき最大499枚）。全画像のアップロード後、Firestoreトランザクションで写真群を登録し、`firstPhotoID`が未設定なら選択順の先頭を初回写真にする。同時投稿では先にトランザクションが確定した投稿群が初回になる。アップロードまたは登録に失敗した場合は、その投稿群を登録せず、アップロード済み画像の削除も試みる。
