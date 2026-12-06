@@ -29,6 +29,43 @@ Signing & Capabilities で自分の Team を選び、実機で実行。Xcodeの�
 
 push前に `git status` で `GoogleService-Info.plist` が含まれていないことを確認する。
 
+## Firestoreデータ構造
+
+アプリのFirestore読み書きは `Pre14/Services/FirestoreRepository.swift` に集約する。
+モデルとフィールド名を変更するときは、チーム全員でこの仕様を更新する。
+
+```text
+users/{uid}
+  name: String
+  iconURL: String | null
+
+albums/{pairKey}
+  memberUIDs: [uid1, uid2]
+  metAt: Timestamp
+  firstPhotoID: String | null
+  lastUpdatedAt: Timestamp | null
+
+albums/{pairKey}/photos/{photoID}
+  imagePath: String
+  capturedAt: Timestamp
+  postedAt: Timestamp
+  postedByUID: String
+  isFirstMeeting: Bool
+
+albums/{pairKey}/photos/{photoID}/comments/{commentID}
+  postedByUID: String
+  text: String
+  postedAt: Timestamp
+```
+
+- `pairKey`はUIDを昇順に並べ、各UIDをUTF-8バイト長付きで連結した文字列のSHA-256。2人の順序によらず同じIDになる。
+- 写真はFirebase Storageの`albums/{pairKey}/photos/{photoID}.jpg`に保存し、FirestoreにはダウンロードURLではなく`imagePath`を保存する。
+- `lastUpdatedAt`はアルバム作成時は`null`とし、写真登録時だけサーバー時刻に更新する。コメント投稿時は更新しない。
+- 写真の複数投稿は、選択順の配列で`postPhotos`に渡す（1回につき最大499枚）。全画像のアップロード後、Firestoreトランザクションで写真群を登録し、`firstPhotoID`が未設定なら選択順の先頭を初回写真にする。同時投稿では先にトランザクションが確定した投稿群が初回になる。アップロードまたは登録に失敗した場合は、その投稿群を登録せず、アップロード済み画像の削除も試みる。
+- カメラ撮影と写真ライブラリ選択のどちらも、JPEGデータと撮影日時を`postPhotos`へ渡す。同じFirestore登録処理を使う。
+- `photos`は撮影日時の降順、`comments`は投稿日時の昇順、アルバムは`lastUpdatedAt`の降順で取得する。
+- このリポジトリにはFirestore / Storageセキュリティルールは含まれない。クライアント側のUID確認だけではデータを保護できないため、実データを使う前にFirebaseコンソールでルールを設定する。
+
 ## 5. 自分用のBundle IDで実機に入れる（別のApple IDの人）
 同じBundle IDは別のApple IDのTeamでは登録できないので、自分専用のIDに変える。`project.pbxproj` は書き換えない。
 
