@@ -47,6 +47,13 @@ users/{uid}
 publicIDs/{publicID}
   uid: String
 
+invites/{token}
+  inviterUID: String
+  createdAt: Timestamp
+  expiresAt: Timestamp       // 作ってから7日
+  usedByUID: String | null   // 受けた人。1つの招待を使えるのは1人だけ
+  usedAt: Timestamp          // 受けたときだけ入る
+
 albums/{pairKey}
   memberUIDs: [uid1, uid2]
   metAt: Timestamp
@@ -66,6 +73,7 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
   postedAt: Timestamp
 ```
 
+- 友達の追加は、AirDropで送る招待リンク `pre14://invite?token=XXXX`（`token` は `invites` のドキュメントID）。「My」の共有ボタンで招待を作り、iOS標準の共有シートからAirDropで送る。受け取った側でリンクを開くと、`InviteRepository.accept` で招待を使い、`createOrGetAlbum` で2人のアルバムができ、「はじめましてカメラ」に進む。URLスキーム `pre14` は `project.yml` の `info` で登録している（`Config/Pre14-Info.plist` は `xcodegen generate` が作る）。
 - `pairKey`はUIDを昇順に並べ、各UIDをUTF-8バイト長付きで連結した文字列のSHA-256。2人の順序によらず同じIDになる。
 - `users/{uid}`の`uid`はFirebase AuthのUID。画面表示用の`publicID`とは別で、公開IDは5〜20文字の英数字・ピリオド・アンダースコア・ハイフンを使い、大文字小文字を区別する。Firestore予約形式の`__...__`は使用できない。
 - `publicIDs/{publicID}`は公開IDからUIDを引くための対応表。公開IDの設定・変更はトランザクションで一意性を確保し、変更時に以前の公開IDを解放する。
@@ -75,7 +83,7 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 - 写真の複数投稿は、選択順の配列で`postPhotos`に渡す（1回につき最大499枚）。全画像のアップロード後、Firestoreトランザクションで写真群を登録し、`firstPhotoID`が未設定なら選択順の先頭を初回写真にする。同時投稿では先にトランザクションが確定した投稿群が初回になる。アップロードまたは登録に失敗した場合は、その投稿群を登録せず、アップロード済み画像の削除も試みる。
 - カメラ撮影と写真ライブラリ選択のどちらも、JPEGデータと撮影日時を`postPhotos`へ渡す。同じFirestore登録処理を使う。
 - `photos`は撮影日時の降順、`comments`は投稿日時の昇順、アルバムは`lastUpdatedAt`の降順で取得する。
-- このリポジトリにはFirestore / Storageセキュリティルールは含まれない。クライアント側のUID確認だけではデータを保護できないため、実データを使う前にFirebaseコンソールでルールを設定する。
+- Firestoreのルールの案を `firebase/firestore.rules` に置いた（コンソールに貼って使う。自動では反映されない）。Storageのルールは含まれない。クライアント側のUID確認だけではデータを保護できないため、実データを使う前にFirebaseコンソールでルールを設定する。
 
 ## 5. 自分用のBundle IDで実機に入れる（別のApple IDの人）
 同じBundle IDは別のApple IDのTeamでは登録できないので、自分専用のIDに変える。`project.pbxproj` は書き換えない。
