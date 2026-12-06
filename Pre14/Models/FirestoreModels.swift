@@ -5,31 +5,29 @@ struct UserProfile: Identifiable {
     let id: String
     let name: String
     let iconURL: String?
-    /// アプリ内で使う公開ID（@nao0701 の部分）。
-    let userID: String?
-    /// 以下は設定画面の任意項目。未入力は nil。
-    let location: String?
-    let zodiac: String?
+    let publicID: String?
+    let zodiacSign: String?
     let mbti: String?
+    let location: String?
     let bio: String?
 
     init(
         id: String,
         name: String,
         iconURL: String? = nil,
-        userID: String? = nil,
-        location: String? = nil,
-        zodiac: String? = nil,
+        publicID: String? = nil,
+        zodiacSign: String? = nil,
         mbti: String? = nil,
+        location: String? = nil,
         bio: String? = nil
     ) {
         self.id = id
         self.name = name
         self.iconURL = iconURL
-        self.userID = userID
-        self.location = location
-        self.zodiac = zodiac
+        self.publicID = publicID
+        self.zodiacSign = zodiacSign
         self.mbti = mbti
+        self.location = location
         self.bio = bio
     }
 
@@ -38,17 +36,48 @@ struct UserProfile: Identifiable {
         guard let name = data["name"] as? String else {
             throw FirestoreModelError.invalidField("name", documentPath: document.reference.path)
         }
-        let path = document.reference.path
 
         self.id = document.documentID
         self.name = name
-        self.iconURL = try FirestoreDocumentDecoder.optionalString("iconURL", in: data, documentPath: path)
-        // 追加フィールドは、古いドキュメントに無くても読めるようにする
-        self.userID = try FirestoreDocumentDecoder.optionalString("userID", in: data, documentPath: path)
-        self.location = try FirestoreDocumentDecoder.optionalString("location", in: data, documentPath: path)
-        self.zodiac = try FirestoreDocumentDecoder.optionalString("zodiac", in: data, documentPath: path)
-        self.mbti = try FirestoreDocumentDecoder.optionalString("mbti", in: data, documentPath: path)
-        self.bio = try FirestoreDocumentDecoder.optionalString("bio", in: data, documentPath: path)
+        self.iconURL = try FirestoreDocumentDecoder.optionalString(
+            "iconURL",
+            in: data,
+            documentPath: document.reference.path
+        )
+        self.publicID = try FirestoreDocumentDecoder.optionalString(
+            "publicID",
+            in: data,
+            documentPath: document.reference.path
+        )
+        self.zodiacSign = try FirestoreDocumentDecoder.optionalString(
+            "zodiacSign",
+            in: data,
+            documentPath: document.reference.path
+        )
+        self.mbti = try FirestoreDocumentDecoder.optionalString(
+            "mbti",
+            in: data,
+            documentPath: document.reference.path
+        )
+        self.location = try FirestoreDocumentDecoder.optionalString(
+            "location",
+            in: data,
+            documentPath: document.reference.path
+        )
+        self.bio = try FirestoreDocumentDecoder.optionalString(
+            "bio",
+            in: data,
+            documentPath: document.reference.path
+        )
+    }
+}
+
+enum PublicIDPolicy {
+    static func isValid(_ value: String) -> Bool {
+        guard value.range(of: "^[A-Za-z0-9._-]{5,20}$", options: .regularExpression) != nil else {
+            return false
+        }
+        return !(value.hasPrefix("__") && value.hasSuffix("__"))
     }
 }
 

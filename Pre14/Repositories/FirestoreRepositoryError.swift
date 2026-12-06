@@ -3,6 +3,9 @@ import Foundation
 enum FirestoreRepositoryError: LocalizedError {
     case authenticationRequired
     case notCurrentUser
+    case invalidPublicID
+    case publicIDTaken
+    case publicIDMappingMismatch
     case invalidMemberPair
     case albumPairMismatch
     case albumNotFound
@@ -18,6 +21,12 @@ enum FirestoreRepositoryError: LocalizedError {
             return "A signed-in user is required for this operation."
         case .notCurrentUser:
             return "The supplied user ID does not match the signed-in user."
+        case .invalidPublicID:
+            return "ユーザーIDは5〜20文字の英数字、ピリオド、アンダースコア、ハイフンで入力してください。"
+        case .publicIDTaken:
+            return "このユーザーIDは既に使われています。"
+        case .publicIDMappingMismatch:
+            return "ユーザーIDの登録情報に不整合があります。"
         case .invalidMemberPair:
             return "An album requires two different, non-empty user IDs."
         case .albumPairMismatch:

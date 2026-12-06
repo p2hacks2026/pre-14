@@ -1,18 +1,18 @@
 import FirebaseAuth
 import Foundation
 
-/// 自分のプロフィール。いまは端末内（UserDefaults）に保存するだけ。Firestoreへの保存は別タスク。
+/// 自分のプロフィール（端末に保存する分）。Firestoreの `users/{uid}` には `UserProfile` として保存する。
 struct MyProfile: Codable, Equatable {
     var name = ""
-    var userID = ""
+    var publicID = ""
     var location = ""
-    var zodiac = ""   // 空 = 未選択
-    var mbti = ""     // 空 = 未選択
+    var zodiacSign = ""   // 空 = 未選択
+    var mbti = ""         // 空 = 未選択
     var bio = ""
 
     static let nameMaxLength = 20
-    static let idLengthRange = 3...20
-    static let idAllowed = Set("abcdefghijklmnopqrstuvwxyz0123456789_")
+    static let idMaxLength = 20
+    static let idAllowed = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-")
 
     var initial: String { String(name.trimmingCharacters(in: .whitespaces).prefix(1)) }
 
@@ -21,15 +21,11 @@ struct MyProfile: Codable, Equatable {
         return !trimmed.isEmpty && trimmed.count <= Self.nameMaxLength
     }
 
-    /// 英小文字・数字・アンダースコアの3〜20文字。重複チェックはFirestore導入後に追加する。
-    var isIDValid: Bool {
-        Self.idLengthRange.contains(userID.count) && userID.allSatisfy { Self.idAllowed.contains($0) }
-    }
+    /// ルールは `PublicIDPolicy`（5〜20文字の英数字・ピリオド・アンダースコア・ハイフン）。
+    var isIDValid: Bool { PublicIDPolicy.isValid(publicID) }
 
     var isValid: Bool { isNameValid && isIDValid }
-}
 
-extension MyProfile {
     /// Firestoreの `users/{uid}` 用に変換する。空の任意項目は nil（null で保存）にする。
     func firestoreProfile(uid: String) -> UserProfile {
         func orNil(_ value: String) -> String? {
@@ -39,10 +35,10 @@ extension MyProfile {
         return UserProfile(
             id: uid,
             name: name.trimmingCharacters(in: .whitespaces),
-            userID: orNil(userID),
-            location: orNil(location),
-            zodiac: orNil(zodiac),
+            publicID: orNil(publicID),
+            zodiacSign: orNil(zodiacSign),
             mbti: orNil(mbti),
+            location: orNil(location),
             bio: orNil(bio)
         )
     }
@@ -79,39 +75,57 @@ final class ProfileStore: ObservableObject {
         }
     }
 
-    /// 端末に保存し、Firestoreにも保存する。
-    func save(_ profile: MyProfile) {
-        self.profile = profile
-        if let data = try? JSONEncoder().encode(profile) {
-            defaults.set(data, forKey: key)
+    /// 匿名ログインのUID。ログイン前は nil。
+    var uid: String? { Firebase.auth.currentUser?.uid }
+
+    /// Firestoreに保存して、成功したら端末にも保存する。IDが使われている場合などは `failure` を返す。
+    func save(_ profile: MyProfile, completion: @escaping (Result<Void, Error>) -> Void) {
+        ensureSignedIn { [weak self] result in
+            switch result {
+            case .failure(let error):
+                completion(.failure(error))
+            case .success(let uid):
+                FirestoreRepository.saveUserProfile(profile.firestoreProfile(uid: uid)) { saved in
+                    DispatchQueue.main.async {
+                        if case .success = saved { self?.keepLocally(profile) }
+                        completion(saved)
+                    }
+                }
+            }
         }
-        syncToFirestore()
     }
 
-    /// Firestoreの `users/{uid}` に、端末のプロフィールを書き込む。失敗しても端末内には残るので、
-    /// 次回起動時にもう一度試す（ContentViewから呼ぶ）。
+    /// 起動時に、端末のプロフィールをもう一度Firestoreへ送る（前回の保存に失敗していた場合のため）。
     func syncToFirestore() {
         guard let profile else { return }
-        ensureSignedIn { uid in
-            FirestoreRepository.saveUserProfile(profile.firestoreProfile(uid: uid)) { result in
-                if case .failure(let error) = result {
+        ensureSignedIn { result in
+            guard case .success(let uid) = result else { return }
+            FirestoreRepository.saveUserProfile(profile.firestoreProfile(uid: uid)) { saved in
+                if case .failure(let error) = saved {
                     print("プロフィールのFirestore保存に失敗: \(error)")
                 }
             }
         }
     }
 
+    private func keepLocally(_ profile: MyProfile) {
+        self.profile = profile
+        if let data = try? JSONEncoder().encode(profile) {
+            defaults.set(data, forKey: key)
+        }
+    }
+
     /// 匿名ログインが終わっていなければ、ここでログインしてから実行する。
-    private func ensureSignedIn(_ action: @escaping (String) -> Void) {
+    private func ensureSignedIn(_ action: @escaping (Result<String, Error>) -> Void) {
         if let uid = Firebase.auth.currentUser?.uid {
-            action(uid)
+            action(.success(uid))
             return
         }
         Firebase.auth.signInAnonymously { result, error in
             if let uid = result?.user.uid {
-                action(uid)
+                action(.success(uid))
             } else {
-                print("匿名ログインに失敗: \(String(describing: error))")
+                action(.failure(error ?? FirestoreRepositoryError.authenticationRequired))
             }
         }
     }
@@ -121,7 +135,7 @@ extension ProfileStore {
     /// Xcodeのプレビュー用（保存先を本番と分け、サンプルのプロフィールを入れてある）。
     static var preview: ProfileStore {
         let store = ProfileStore(defaults: UserDefaults(suiteName: "preview") ?? .standard)
-        store.save(MyProfile(name: "なお", userID: "nao0701", location: "函館市", zodiac: "かに座", mbti: "ENFP", bio: "よろしくね！"))
+        store.keepLocally(MyProfile(name: "なお", publicID: "nao0701", location: "函館市", zodiacSign: "かに座", mbti: "ENFP", bio: "よろしくね！"))
         return store
     }
 }
