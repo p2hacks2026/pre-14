@@ -18,6 +18,10 @@ struct OnboardingView: View {
     @State private var profile: MyProfile
     @State private var isSaving = false
     @State private var errorMessage: String?
+    /// 選んだアイコン写真。保存を押すまでは、ProfileStore には入れない。
+    @State private var icon: UIImage?
+    @State private var didLoadIcon = false
+    @State private var showIconPicker = false
     @FocusState private var focused: Field?
 
     private enum Field: Hashable { case name, id, location, bio }
@@ -56,6 +60,14 @@ struct OnboardingView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
+        .onAppear {
+            guard !didLoadIcon else { return }
+            didLoadIcon = true
+            icon = store.icon
+        }
+        .photoSourceFlow(isPresented: $showIconPicker, title: "アイコン写真を変更", cameraCaption: "アイコンにする写真を撮ろう") { image in
+            icon = image
+        }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 8) {
                 if let errorMessage {
@@ -82,6 +94,7 @@ struct OnboardingView: View {
             isSaving = false
             switch result {
             case .success:
+                if icon !== store.icon { store.setIcon(icon) }
                 onSaved()
             case .failure(let error):
                 errorMessage = error.localizedDescription
@@ -91,16 +104,26 @@ struct OnboardingView: View {
 
     // MARK: 部品
 
+    /// アイコン（Figma「19 プロフィールの編集」）。押すと「21 アイコン写真の変更」のシートを出す。
     private var avatarPicker: some View {
-        AvatarView(
-            initial: profile.initial.isEmpty ? "？" : profile.initial,
-            colors: (0x5FA8D3, 0xE9E4DA),
-            size: 88
-        )
-        .overlay(alignment: .bottomTrailing) {
-            // TODO: 写真の選択（PhotosPicker）は別タスク
-            GlassCircleButton(systemName: "camera.fill", size: 32, tint: .appAccent) {}
-                .offset(x: 4, y: 4)
+        VStack(spacing: 8) {
+            Button { showIconPicker = true } label: {
+                AvatarView(
+                    initial: profile.initial.isEmpty ? "？" : profile.initial,
+                    colors: (0x5FA8D3, 0xE9E4DA),
+                    size: 88,
+                    image: icon
+                )
+            }
+            .buttonStyle(.plain)
+            .overlay(alignment: .bottomTrailing) {
+                GlassCircleButton(systemName: "camera.fill", size: 32, tint: .appAccent) { showIconPicker = true }
+                    .offset(x: 4, y: 4)
+            }
+            Button("アイコン写真を変更") { showIconPicker = true }
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.appAccent)
+                .buttonStyle(.plain)
         }
     }
 

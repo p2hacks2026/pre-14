@@ -46,6 +46,8 @@ struct MeetingFlowView: View {
 // MARK: - 11 はじめましてカメラ
 
 struct MeetCameraView: View {
+    /// 上に出す案内。友達追加では「はじめまして」、写真を足すときやアイコンでは別の文にする。
+    var caption = "2人で写って、はじめましての1枚を撮ろう"
     let onCaptured: (UIImage) -> Void
     let onClose: () -> Void
     @StateObject private var camera = CameraModel()
@@ -84,7 +86,7 @@ struct MeetCameraView: View {
                 GlassCircleButton(systemName: "xmark", action: onClose)
                 Spacer()
             }
-            Text("2人で写って、はじめましての1枚を撮ろう")
+            Text(caption)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(Color.appText)
                 .padding(.horizontal, 14)
@@ -279,5 +281,130 @@ struct RadioMark: View {
             if isOn { Circle().fill(Color.appAccent).padding(2) }
         }
         .frame(width: 24, height: 24)
+    }
+}
+
+// MARK: - 15〜18 写真を足す流れ（21 アイコン写真の変更でも使う）
+
+extension View {
+    /// 「撮る／ライブラリから選ぶ」のシート（Figma 15・21）→ カメラ（16）かライブラリ（18）→ 写真の確認（17）。
+    /// 「完了」を押すと `onDone` に正方形の写真を渡す。
+    func photoSourceFlow(
+        isPresented: Binding<Bool>,
+        title: String,
+        cameraCaption: String,
+        onDone: @escaping (UIImage) -> Void
+    ) -> some View {
+        modifier(PhotoSourceFlow(isPresented: isPresented, title: title, cameraCaption: cameraCaption, onDone: onDone))
+    }
+}
+
+private struct PhotoSourceFlow: ViewModifier {
+    @Binding var isPresented: Bool
+    let title: String
+    let cameraCaption: String
+    let onDone: (UIImage) -> Void
+
+    private enum Source { case camera, library }
+
+    /// 全画面で出しているもの（カメラ、または写真の確認）。
+    private enum Stage: Identifiable {
+        case camera
+        case confirm(UIImage, Source)
+
+        var id: String {
+            switch self {
+            case .camera: return "camera"
+            case .confirm(let image, _): return "confirm-\(ObjectIdentifier(image).hashValue)"
+            }
+        }
+    }
+
+    @State private var stage: Stage?
+    @State private var showLibrary = false
+    @State private var pickerItem: PhotosPickerItem?
+    /// シートや全画面を閉じ終えてから開くもの（閉じる途中で次を出すと、iOSが無視するため）。
+    @State private var next: Source?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $isPresented, onDismiss: openNext) {
+                PhotoSourceSheet(
+                    title: title,
+                    onCamera: { next = .camera; isPresented = false },
+                    onLibrary: { next = .library; isPresented = false },
+                    onCancel: { isPresented = false }
+                )
+                .presentationDetents([.height(260)])
+                .appSheetStyle()
+            }
+            .fullScreenCover(item: $stage, onDismiss: openNext) { stage in
+                switch stage {
+                case .camera:
+                    MeetCameraView(
+                        caption: cameraCaption,
+                        onCaptured: { self.stage = .confirm($0, .camera) },
+                        onClose: { self.stage = nil }
+                    )
+                case .confirm(let image, let source):
+                    PhotoConfirmView(
+                        image: image,
+                        onRetake: {
+                            if source == .camera {
+                                self.stage = .camera
+                            } else {
+                                next = .library
+                                self.stage = nil
+                            }
+                        },
+                        onDone: { finished in
+                            self.stage = nil
+                            onDone(finished)
+                        }
+                    )
+                }
+            }
+            .photosPicker(isPresented: $showLibrary, selection: $pickerItem, matching: .images)
+            .onChange(of: pickerItem) { _, item in
+                guard let item else { return }
+                pickerItem = nil
+                Task {
+                    if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                        stage = .confirm(image.centerSquare(), .library)
+                    }
+                }
+            }
+    }
+
+    private func openNext() {
+        guard let source = next else { return }
+        next = nil
+        switch source {
+        case .camera: stage = .camera
+        case .library: showLibrary = true
+        }
+    }
+}
+
+/// 写真の入手方法を選ぶシート（Figma「15 撮る／ライブラリの選択」「21 アイコン写真の変更」）。
+struct PhotoSourceSheet: View {
+    let title: String
+    let onCamera: () -> Void
+    let onLibrary: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text(title)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.appText)
+                .padding(.top, 24)
+                .padding(.bottom, 4)
+            PrimaryButton(title: "写真を撮る", action: onCamera)
+            GlassPillButton(title: "ライブラリから選ぶ", action: onLibrary)
+            GlassPillButton(title: "キャンセル", action: onCancel)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20)
     }
 }

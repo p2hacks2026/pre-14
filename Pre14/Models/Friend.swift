@@ -57,6 +57,18 @@ struct Friend: Identifiable, Equatable {
     var heroPhoto: AlbumPhoto? { photos.first }
     var topTiles: [AlbumPhoto] { Array(photos.dropFirst().prefix(4)) }
 
+    /// 足した写真を、どの節目にまとめるか（出会った日からの経過で決める）。
+    /// 節目ラベルの本実装（Notion「2人のアルバム：節目ラベル」）ができたら、そちらに置き換える。
+    func milestoneLabel(at date: Date) -> String {
+        let days = max(0, Calendar.current.dateComponents([.day], from: metAt, to: date).day ?? 0)
+        switch days {
+        case ..<30: return "はじめの1か月"
+        case ..<180: return "出会って1か月"
+        case ..<365: return "出会って半年"
+        default: return "出会って\(days / 365)年"
+        }
+    }
+
     /// 節目ごとのまとまり（上のグリッドに出した写真は含めない）。
     var milestoneSections: [MilestoneSection] {
         var sections: [MilestoneSection] = []

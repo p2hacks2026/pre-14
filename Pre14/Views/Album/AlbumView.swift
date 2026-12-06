@@ -12,6 +12,8 @@ struct AlbumView: View {
     let friendID: String
     @Binding var path: [Route]
     @EnvironmentObject private var friends: FriendsStore
+    @EnvironmentObject private var store: ProfileStore
+    @State private var showAddPhoto = false
 
     private static let dateFormat: DateFormatter = {
         let formatter = DateFormatter()
@@ -44,14 +46,16 @@ struct AlbumView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .photoSourceFlow(isPresented: $showAddPhoto, title: "写真を追加", cameraCaption: "2人で写って、思い出を1枚残そう") { image in
+            friends.addPhoto(image, to: friendID, myUID: store.uid)
+        }
     }
 
     private var topBar: some View {
         HStack {
             BackButton()
             Spacer()
-            // TODO: 写真を足す流れ（Figma 15〜18）。今回は対象外
-            GlassCircleButton(systemName: "plus", tint: .appAccent) {}
+            GlassCircleButton(systemName: "plus", tint: .appAccent) { showAddPhoto = true }
         }
         .padding(.horizontal, 20)
         .padding(.top, 8)

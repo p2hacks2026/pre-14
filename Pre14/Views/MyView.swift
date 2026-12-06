@@ -55,7 +55,7 @@ struct MyView: View {
 
     private func header(_ profile: MyProfile) -> some View {
         HStack(spacing: 16) {
-            AvatarView(initial: profile.initial, colors: (0xFF9B8E, 0xE9E4DA), size: 80)
+            AvatarView(initial: profile.initial, colors: (0xFF9B8E, 0xE9E4DA), size: 80, image: store.icon)
             VStack(alignment: .leading, spacing: 2) {
                 Text(profile.name)
                     .font(.system(size: 28, weight: .bold))
