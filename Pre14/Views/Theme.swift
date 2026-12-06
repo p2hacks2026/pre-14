@@ -1,17 +1,7 @@
 import SwiftUI
 
-/// Figmaの変数（color/*, radius/*）に対応する値。デザインシステムのタスクで本確定するまでの仮置き。
+/// 画面の色（ダーク固定の値）。デザインシステム（`Pre14/DesignSystem/`・Light/Dark対応）への置き換えは、別のタスクで行う。
 extension Color {
-    init(hex: UInt32, opacity: Double = 1) {
-        self.init(
-            .sRGB,
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255,
-            opacity: opacity
-        )
-    }
-
     static let appBase = Color(hex: 0x16233A)          // color/base
     static let appText = Color(hex: 0xF7F4EE)          // color/text
     static let appTextSub = Color(hex: 0xA3B0BF)       // color/text-sub
@@ -23,14 +13,9 @@ extension Color {
     static let appAccentPressed = Color(hex: 0xE85A4E) // color/accent-pressed
     static let appOnAccent = Color(hex: 0x16233A)      // color/on-accent（コーラルの上の文字）
     static let appDeep = Color(hex: 0x0E1625)          // シートやカメラの暗い背景
-    static let glowCyan = Color(hex: 0x5FA8D3, opacity: 0.55)       // color/glow-cyan
-    static let glowCoral = Color(hex: 0xFF6B5E, opacity: 0.35)      // color/glow-coral
-    static let glowMilk = Color(hex: 0xE9E4DA, opacity: 0.25)       // color/glow-milk
-}
-
-enum Radius {
-    static let card: CGFloat = 24   // radius/card
-    static let photo: CGFloat = 10  // radius/photo
+    static let appGlowCyan = Color(hex: 0x5FA8D3, opacity: 0.55)       // color/glow-cyan
+    static let appGlowCoral = Color(hex: 0xFF6B5E, opacity: 0.35)      // color/glow-coral
+    static let appGlowMilk = Color(hex: 0xE9E4DA, opacity: 0.25)       // color/glow-milk
 }
 
 /// Figmaの `linear-gradient(135deg, A 0%, B 71.429%)`

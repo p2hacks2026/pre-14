@@ -83,19 +83,19 @@ struct GlowSpec {
 /// Figma画面ごとの Glow ×3 の配置。Figmaの inset(-25% など)を含めた見た目のサイズ・位置にしてある。
 enum GlowPreset {
     static let home: [GlowSpec] = [
-        GlowSpec(color: .glowCyan, size: 480, x: -200, y: 180),
-        GlowSpec(color: .glowCoral, size: 460, x: 120, y: 480),
-        GlowSpec(color: .glowMilk, size: 420, x: 10, y: -170),
+        GlowSpec(color: .appGlowCyan, size: 480, x: -200, y: 180),
+        GlowSpec(color: .appGlowCoral, size: 460, x: 120, y: 480),
+        GlowSpec(color: .appGlowMilk, size: 420, x: 10, y: -170),
     ]
     static let onboarding: [GlowSpec] = [
-        GlowSpec(color: .glowCyan, size: 480, x: -180, y: 20),
-        GlowSpec(color: .glowCoral, size: 480, x: 120, y: 480),
-        GlowSpec(color: .glowMilk, size: 400, x: 70, y: -180),
+        GlowSpec(color: .appGlowCyan, size: 480, x: -180, y: 20),
+        GlowSpec(color: .appGlowCoral, size: 480, x: 120, y: 480),
+        GlowSpec(color: .appGlowMilk, size: 400, x: 70, y: -180),
     ]
     static let my: [GlowSpec] = [
-        GlowSpec(color: .glowCyan, size: 460, x: 140, y: -160),
-        GlowSpec(color: .glowCoral, size: 480, x: -220, y: 440),
-        GlowSpec(color: .glowMilk, size: 400, x: 100, y: 620),
+        GlowSpec(color: .appGlowCyan, size: 460, x: 140, y: -160),
+        GlowSpec(color: .appGlowCoral, size: 480, x: -220, y: 440),
+        GlowSpec(color: .appGlowMilk, size: 400, x: 100, y: 620),
     ]
 }
 
