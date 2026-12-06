@@ -21,10 +21,13 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 @main
 struct Pre14App: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    @StateObject private var inbox = InviteInbox()
 
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environmentObject(inbox)
+                .onOpenURL { inbox.handle($0) }
         }
     }
 }

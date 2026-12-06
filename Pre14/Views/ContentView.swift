@@ -1,9 +1,16 @@
 import SwiftUI
 
-/// 仮画面。画面雛形タスクで置き換える。
+/// 【実験用メニュー】カメラとAirDropを実機で試すためのもの。本番の画面ではない。
 struct ContentView: View {
     var body: some View {
-        Text("Pre14")
-            .padding()
+        NavigationStack {
+            List {
+                Section("実験（本番の画面ではありません）") {
+                    NavigationLink("カメラ（はじめまして）") { CameraSpikeView() }
+                    NavigationLink("AirDropで招待") { AirDropSpikeView() }
+                }
+            }
+            .navigationTitle("実験")
+        }
     }
 }

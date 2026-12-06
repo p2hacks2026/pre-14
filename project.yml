@@ -22,6 +22,24 @@ targets:
         product: FirebaseFirestore
       - package: Firebase
         product: FirebaseStorage
+    info:
+      path: Config/Pre14-Info.plist
+      properties:
+        # AirDropで受け取った招待を開くための設定（実験用）
+        CFBundleURLTypes:
+          - CFBundleURLName: com.p2hacks2026.pre14
+            CFBundleURLSchemes: [pre14]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.p2hacks2026.pre14.invite
+            UTTypeDescription: クリオネの招待
+            UTTypeConformsTo: [public.data, public.content]
+            UTTypeTagSpecification:
+              public.filename-extension: [pre14invite]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: クリオネの招待
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Owner
+            LSItemContentTypes: [com.p2hacks2026.pre14.invite]
     configFiles:
       Debug: Config/Shared.xcconfig
       Release: Config/Shared.xcconfig
