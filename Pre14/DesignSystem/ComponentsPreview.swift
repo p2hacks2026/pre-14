@@ -1,13 +1,32 @@
 import SwiftUI
 
 /// 共通コンポーネントの見本。Xcode のプレビューで確認するためのもので、アプリの画面には出さない。
+///
+/// 画面を組むときは、ここにある部品とトークン（AppColors・AppTypography・AppLayout）だけを使う。
+/// `Views/Components.swift`・`Views/Theme.swift` の古い部品（ダーク固定）は、次のものに置き換える。
+///
+/// | 古い部品                         | 新しい部品                              |
+/// |----------------------------------|-----------------------------------------|
+/// | `PrimaryButton`                  | `AppButton(title:)`                     |
+/// | `GlassPillButton`                | `AppButton(title:style: .glass)`        |
+/// | `GlassCircleButton`              | `IconButton(systemName:label:)`         |
+/// | `BackButton`                     | `DismissButton()`                       |
+/// | `AvatarView`                     | `Avatar(initial:image:size:)`           |
+/// | `PhotoThumb`                     | `PhotoThumbnail(image:size:)`           |
+/// | `PhotoChip`                      | `PhotoTag(text:)`                       |
+/// | `InfoCard`                       | `InfoListCard(rows:)`                   |
+/// | `ScreenBackground(glows:)`       | `AppBackground(glow:)`                  |
+/// | `.glassBackground(_:)`           | `.glassSurface(in:)`                    |
+/// | `.appSheetStyle()`               | `.appSheet()`                           |
+/// | `Color.appText` など             | `Color.textMain` など（AppColors.swift）|
 struct ComponentsPreview: View {
     @State private var name = ""
     @State private var filled = "さよ"
+    @State private var showSheet = false
 
     var body: some View {
         ZStack {
-            Color.base.ignoresSafeArea()
+            AppBackground(glow: .home)
             ScrollView {
                 VStack(alignment: .leading, spacing: Spacing.s24) {
                     section("AppButton") {
@@ -18,6 +37,14 @@ struct ComponentsPreview: View {
                         HStack(spacing: Spacing.gap) {
                             AppButton(title: "無効") {}.disabled(true)
                             AppButton(title: "無効", style: .glass) {}.disabled(true)
+                        }
+                    }
+                    section("IconButton / DismissButton") {
+                        HStack(spacing: Spacing.gap) {
+                            DismissButton()
+                            DismissButton(systemName: "xmark")
+                            IconButton(systemName: "square.and.arrow.up", label: "共有") {}
+                            IconButton(systemName: "trash", label: "削除") {}.disabled(true)
                         }
                     }
                     section("AddButton") {
@@ -42,16 +69,41 @@ struct ComponentsPreview: View {
                             PhotoThumbnail()
                         }
                     }
+                    section("PhotoTag") {
+                        PhotoThumbnail(size: 160)
+                            .overlay(alignment: .topLeading) {
+                                PhotoTag(text: "はじめまして").padding(Spacing.s8)
+                            }
+                    }
+                    section("InfoListCard") {
+                        InfoListCard(rows: [
+                            .init(title: "ID", value: "sayo_0518"),
+                            .init(title: "住んでいるところ", value: "函館"),
+                            .init(title: "MBTI", value: ""),
+                        ])
+                    }
                     section("FriendCard") {
                         FriendCard(name: "さよ", caption: "出会って42日・写真12枚", onAdd: {})
                     }
                     section("MilestoneLabel") {
                         MilestoneLabel(label: "出会って1か月", date: "11/24")
                     }
+                    section("appSheet") {
+                        AppButton(title: "シートを開く", style: .glass) { showSheet = true }
+                    }
                 }
                 .padding(.horizontal, Spacing.screen)
                 .padding(.vertical, Spacing.s24)
             }
+        }
+        .sheet(isPresented: $showSheet) {
+            VStack(spacing: Spacing.s16) {
+                Text("シートの見本").textStyle(.titleMedium).foregroundStyle(Color.textMain)
+                AppButton(title: "閉じる", style: .glass) { showSheet = false }
+            }
+            .padding(Spacing.screen)
+            .presentationDetents([.height(220)])
+            .appSheet()
         }
     }
 

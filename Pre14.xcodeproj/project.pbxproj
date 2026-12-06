@@ -25,6 +25,11 @@
 		8609746E24F101716C784B1D /* FirestoreRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD6CF05258A5B7CB51E558F /* FirestoreRepository.swift */; };
 		9465B75BEB89D0E56B650B70 /* Pre14App.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A2101A331AD008D0A9165C /* Pre14App.swift */; };
 		95B98A95AB07F0A93E3672CF /* MilestoneLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3806ED1F81671AD70D38ACDD /* MilestoneLabel.swift */; };
+		CDD4BCD28E8BF40CF7A74FE6 /* SheetStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5D3CCD1207224FAB833108 /* SheetStyle.swift */; };
+		00392E97A87EAFC02EFC54B1 /* InfoListCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B83795F5D60D308DEC46CCE /* InfoListCard.swift */; };
+		1AA9FC4AB855E5E6334E5649 /* PhotoTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = C39E102E222459DB1241C90F /* PhotoTag.swift */; };
+		279BF15BED87A74B0C7CD628 /* AppBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A03E9F89476EE2128F8C75B /* AppBackground.swift */; };
+		F551107F6A83BD3A5791A0BF /* IconButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD2B669760C71099AC981477 /* IconButton.swift */; };
 		A2CA13B7DF74DD1AC0F56411 /* AppLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68185D8E0EEC6DAD8460502E /* AppLayout.swift */; };
 		A8412156DD2E2917253E49DB /* DesignTokensPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AFDF253569251FBB92885C4 /* DesignTokensPreview.swift */; };
 		A8BA349B1B0DA3F069C699CA /* PhotoRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = E38A862DE9EA7AB9D636EC03 /* PhotoRepository.swift */; };
@@ -61,6 +66,11 @@
 		1AFDF253569251FBB92885C4 /* DesignTokensPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokensPreview.swift; sourceTree = "<group>"; };
 		2448280F62E4F920ECF68131 /* FirebaseServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseServices.swift; sourceTree = "<group>"; };
 		3806ED1F81671AD70D38ACDD /* MilestoneLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilestoneLabel.swift; sourceTree = "<group>"; };
+		FA5D3CCD1207224FAB833108 /* SheetStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetStyle.swift; sourceTree = "<group>"; };
+		7B83795F5D60D308DEC46CCE /* InfoListCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoListCard.swift; sourceTree = "<group>"; };
+		C39E102E222459DB1241C90F /* PhotoTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoTag.swift; sourceTree = "<group>"; };
+		2A03E9F89476EE2128F8C75B /* AppBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBackground.swift; sourceTree = "<group>"; };
+		AD2B669760C71099AC981477 /* IconButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconButton.swift; sourceTree = "<group>"; };
 		3A0EB00DF3DF3E7F9E141BB8 /* Pre14.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pre14.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3CA0AACDFEF03D65C92BC544 /* FriendCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendCard.swift; sourceTree = "<group>"; };
 		43D5E7884389972100D90167 /* PhotoStorageRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStorageRepository.swift; sourceTree = "<group>"; };
@@ -144,6 +154,11 @@
 				EE2818283ADB2F04528D24CA /* GlassBackground.swift */,
 				84A6A887CBC13051C2F26043 /* InputField.swift */,
 				3806ED1F81671AD70D38ACDD /* MilestoneLabel.swift */,
+				FA5D3CCD1207224FAB833108 /* SheetStyle.swift */,
+				7B83795F5D60D308DEC46CCE /* InfoListCard.swift */,
+				C39E102E222459DB1241C90F /* PhotoTag.swift */,
+				2A03E9F89476EE2128F8C75B /* AppBackground.swift */,
+				AD2B669760C71099AC981477 /* IconButton.swift */,
 				A53DE3C9EEF3FC34862E4B12 /* PhotoThumbnail.swift */,
 			);
 			path = Components;
@@ -363,6 +378,11 @@
 				5C6B38C2182F4FFD81A670D2 /* GlassBackground.swift in Sources */,
 				370AAE7402519852BA89FE2C /* InputField.swift in Sources */,
 				95B98A95AB07F0A93E3672CF /* MilestoneLabel.swift in Sources */,
+				CDD4BCD28E8BF40CF7A74FE6 /* SheetStyle.swift in Sources */,
+				00392E97A87EAFC02EFC54B1 /* InfoListCard.swift in Sources */,
+				1AA9FC4AB855E5E6334E5649 /* PhotoTag.swift in Sources */,
+				279BF15BED87A74B0C7CD628 /* AppBackground.swift in Sources */,
+				F551107F6A83BD3A5791A0BF /* IconButton.swift in Sources */,
 				A8BA349B1B0DA3F069C699CA /* PhotoRepository.swift in Sources */,
 				BAA6B67C762F4AC38EE0F897 /* PhotoStorageRepository.swift in Sources */,
 				13127946F980DF6A5C60CAE0 /* PhotoThumbnail.swift in Sources */,
