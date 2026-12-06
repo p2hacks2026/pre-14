@@ -31,7 +31,7 @@ push前に `git status` で `GoogleService-Info.plist` が含まれていない�
 
 ## Firestoreデータ構造
 
-アプリからは `Pre14/Services/FirestoreRepository.swift` を入口として使い、実処理はプロフィール・アルバム・写真・コメントごとのRepositoryに分ける。
+アプリからは `Pre14/Repositories/FirestoreRepository.swift` を入口として使い、実処理はプロフィール・アルバム・写真・コメントごとのRepositoryに分ける。
 モデルとフィールド名を変更するときは、チーム全員でこの仕様を更新する。
 
 ```text

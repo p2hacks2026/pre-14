@@ -61,6 +61,7 @@
 			children = (
 				A9C66D6CEC80B6B1F5443CCF /* App */,
 				484E84C957ACC4BAB23181C7 /* Models */,
+				B10000000000000000000001 /* Repositories */,
 				3E6B58E8B57BDE1AEB1DFF8A /* Services */,
 				904B534A1B08F270D54C2CEC /* Views */,
 			);
@@ -70,6 +71,14 @@
 		3E6B58E8B57BDE1AEB1DFF8A /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				2448280F62E4F920ECF68131 /* FirebaseServices.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000001 /* Repositories */ = {
+			isa = PBXGroup;
+			children = (
 				A20000000000000000000002 /* AlbumRepository.swift */,
 				A20000000000000000000003 /* CommentRepository.swift */,
 				A20000000000000000000004 /* FirestoreRepository.swift */,
@@ -77,9 +86,8 @@
 				A20000000000000000000006 /* PhotoRepository.swift */,
 				A20000000000000000000007 /* PhotoStorageRepository.swift */,
 				A20000000000000000000008 /* UserProfileRepository.swift */,
-				2448280F62E4F920ECF68131 /* FirebaseServices.swift */,
 			);
-			path = Services;
+			path = Repositories;
 			sourceTree = "<group>";
 		};
 		484E84C957ACC4BAB23181C7 /* Models */ = {
