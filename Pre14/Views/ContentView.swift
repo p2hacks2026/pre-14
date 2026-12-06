@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// 仮画面。画面雛形タスクで置き換える。
+/// 最初に表示する画面。画面遷移の雛形タスクで、遷移の入口に置き換える。
 struct ContentView: View {
     var body: some View {
-        Text("Pre14")
-            .padding()
+        HomeView()
     }
 }
