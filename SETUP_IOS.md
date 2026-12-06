@@ -24,8 +24,9 @@ Xcodeで開いてパッケージを解決したら、**`Pre14.xcodeproj` と `Pa
 plistがない状態でもビルドは通る（起動すると `FirebaseApp.configure()` でクラッシュする）。**plistはコミットしない**（`.gitignore` 済み）。他のメンバーへは直接渡し、各自が同じ場所に置く。
 
 ## 4. 実行・確認
-Signing & Capabilities で自分の Team を選び、実機で実行。Xcodeのコンソールに「Firebase接続成功」が出れば完了。
-（確認できるのはAuthまで。FirestoreとStorageは実装時に読み書きを試す）
+Signing & Capabilities で自分の Team を選び、実機で実行。未ログインなら匿名アカウントを作成し、既存ユーザーがあればそのUIDを再利用する。
+`AuthenticationSession`は`EnvironmentObject`として画面に渡され、`uid`、`reusedExistingUser`、`isLoading`、`errorMessage`を参照できる。
+アプリを終了して再起動し、`uid`が同じで`reusedExistingUser`が`true`になることを確認する。認証失敗時は`errorMessage`を表示し、`start()`で再試行できる。
 
 push前に `git status` で `GoogleService-Info.plist` が含まれていないことを確認する。
 
