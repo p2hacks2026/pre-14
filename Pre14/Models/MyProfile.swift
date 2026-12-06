@@ -1,5 +1,6 @@
 import FirebaseAuth
 import Foundation
+import UIKit
 
 /// 自分のプロフィール（端末に保存する分）。Firestoreの `users/{uid}` には `UserProfile` として保存する。
 struct MyProfile: Codable, Equatable {
@@ -64,14 +65,40 @@ enum MBTI {
 @MainActor
 final class ProfileStore: ObservableObject {
     @Published private(set) var profile: MyProfile?
+    /// アイコン写真（Figma「21 アイコン写真の変更」）。nil = イニシャルとグラデーションで表示。
+    /// Storageへのアップロードは `AppConfig.photoUploadEnabled` と同じく保留中なので、いまは端末内だけ。
+    @Published private(set) var icon: UIImage?
 
     private let key = "userProfile"
     private let defaults: UserDefaults
+    /// アイコン写真の保存先。nil（プレビュー）のときはファイルに書かない。
+    private let iconURL: URL?
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, iconURL: URL? = ProfileStore.defaultIconURL) {
         self.defaults = defaults
+        self.iconURL = iconURL
         if let data = defaults.data(forKey: key) {
             profile = try? JSONDecoder().decode(MyProfile.self, from: data)
+        }
+        if let iconURL, let data = try? Data(contentsOf: iconURL) {
+            icon = UIImage(data: data)
+        }
+    }
+
+    nonisolated static var defaultIconURL: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("myIcon.jpg")
+    }
+
+    /// アイコン写真を変えて、端末に保存する。
+    func setIcon(_ image: UIImage?) {
+        icon = image
+        guard let iconURL else { return }
+        if let image, let data = image.jpegData(compressionQuality: 0.85) {
+            try? FileManager.default.createDirectory(at: iconURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? data.write(to: iconURL, options: .atomic)
+        } else {
+            try? FileManager.default.removeItem(at: iconURL)
         }
     }
 
@@ -134,7 +161,7 @@ final class ProfileStore: ObservableObject {
 extension ProfileStore {
     /// Xcodeのプレビュー用（保存先を本番と分け、サンプルのプロフィールを入れてある）。
     static var preview: ProfileStore {
-        let store = ProfileStore(defaults: UserDefaults(suiteName: "preview") ?? .standard)
+        let store = ProfileStore(defaults: UserDefaults(suiteName: "preview") ?? .standard, iconURL: nil)
         store.keepLocally(MyProfile(name: "なお", publicID: "nao0701", location: "函館市", zodiacSign: "かに座", mbti: "ENFP", bio: "よろしくね！"))
         return store
     }

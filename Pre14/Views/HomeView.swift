@@ -17,6 +17,9 @@ struct HomeView: View {
     @AppStorage("homeStyle") private var style: HomeStyle = .list
     @State private var path: [Route] = []
     @State private var showMy = false
+    /// ＋を押した友達（写真を足す先）。
+    @State private var addTargetID: String?
+    @State private var showAddPhoto = false
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -54,6 +57,12 @@ struct HomeView: View {
         .sheet(isPresented: $showMy) {
             MyView()
         }
+        .photoSourceFlow(isPresented: $showAddPhoto, title: "写真を追加", cameraCaption: "2人で写って、思い出を1枚残そう") { image in
+            guard let id = addTargetID else { return }
+            friends.addPhoto(image, to: id, myUID: store.uid)
+            addTargetID = nil
+            path = [.album(id)]   // 足した写真が見えるように、そのアルバムを開く
+        }
         .task { reload() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { reload() }
@@ -64,6 +73,11 @@ struct HomeView: View {
             path = [.album(id)]
             invites.openAlbumID = nil
         }
+    }
+
+    private func startAddPhoto(_ friendID: String) {
+        addTargetID = friendID
+        showAddPhoto = true
     }
 
     /// Firestoreから友達（アルバム）を読み直す。相手が招待を受けたあとに、こちらにも出てくる。
@@ -89,7 +103,7 @@ struct HomeView: View {
             }
             Spacer()
             Button { showMy = true } label: {
-                AvatarView(initial: store.profile?.initial ?? "", colors: (0xFF9B8E, 0xE9E4DA), size: 48)
+                AvatarView(initial: store.profile?.initial ?? "", colors: (0xFF9B8E, 0xE9E4DA), size: 48, image: store.icon)
             }
             .buttonStyle(.plain)
             .padding(.top, 6)
@@ -120,7 +134,7 @@ struct HomeView: View {
     private var gridView: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
             ForEach(friends.friends) { friend in
-                SquareCardView(friend: friend)
+                SquareCardView(friend: friend) { startAddPhoto(friend.id) }
                     .onTapGesture { path.append(.album(friend.id)) }
             }
         }
@@ -131,7 +145,7 @@ struct HomeView: View {
     private var listView: some View {
         VStack(spacing: 16) {
             ForEach(friends.friends) { friend in
-                RowCardView(friend: friend)
+                RowCardView(friend: friend) { startAddPhoto(friend.id) }
                     .onTapGesture { path.append(.album(friend.id)) }
             }
         }
@@ -143,6 +157,7 @@ struct HomeView: View {
 /// グリッドの正方形の友達カード。
 private struct SquareCardView: View {
     let friend: Friend
+    let onAddPhoto: () -> Void
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
@@ -166,7 +181,7 @@ private struct SquareCardView: View {
         }
         .aspectRatio(1, contentMode: .fit)
         .overlay(alignment: .topTrailing) {
-            AddPhotoButton(size: 40).padding(8)
+            AddPhotoButton(size: 40, action: onAddPhoto).padding(8)
         }
         .clipShape(RoundedRectangle(cornerRadius: Radius.card))
         .overlay(RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
@@ -177,6 +192,7 @@ private struct SquareCardView: View {
 /// リストの横長の友達カード。
 private struct RowCardView: View {
     let friend: Friend
+    let onAddPhoto: () -> Void
 
     var body: some View {
         HStack(spacing: 14) {
@@ -196,7 +212,7 @@ private struct RowCardView: View {
                     .foregroundStyle(Color.appTextSub)
             }
             Spacer(minLength: 0)
-            AddPhotoButton(size: 44)
+            AddPhotoButton(size: 44, action: onAddPhoto)
         }
         .padding(12)
         .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
@@ -204,13 +220,13 @@ private struct RowCardView: View {
     }
 }
 
-/// 「＋」ボタン（写真を追加）。写真を足す流れ（Figma 15〜18）は、別のタスク。
+/// 「＋」ボタン（写真を追加）。押すと、写真を足す流れ（Figma 15〜18）を始める。
 private struct AddPhotoButton: View {
     let size: CGFloat
+    let action: () -> Void
 
     var body: some View {
-        // TODO: 写真を足す流れ
-        GlassCircleButton(systemName: "plus", size: size) {}
+        GlassCircleButton(systemName: "plus", size: size, action: action)
     }
 }
 
