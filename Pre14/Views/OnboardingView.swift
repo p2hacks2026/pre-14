@@ -12,13 +12,13 @@ struct OnboardingView: View {
     }
 
     let mode: Mode
-    let onDone: (UserProfile) -> Void
-    @State private var profile: UserProfile
+    let onDone: (MyProfile) -> Void
+    @State private var profile: MyProfile
     @FocusState private var focused: Field?
 
     private enum Field: Hashable { case name, id, location, bio }
 
-    init(mode: Mode = .onboarding, profile: UserProfile = UserProfile(), onDone: @escaping (UserProfile) -> Void) {
+    init(mode: Mode = .onboarding, profile: MyProfile = MyProfile(), onDone: @escaping (MyProfile) -> Void) {
         self.mode = mode
         self.onDone = onDone
         _profile = State(initialValue: profile)
@@ -81,13 +81,13 @@ struct OnboardingView: View {
     }
 
     private var nameField: some View {
-        LabeledField(title: "名前", hint: profile.isNameValid || profile.name.isEmpty ? nil : "\(UserProfile.nameMaxLength)文字以内で入力してね") {
+        LabeledField(title: "名前", hint: profile.isNameValid || profile.name.isEmpty ? nil : "\(MyProfile.nameMaxLength)文字以内で入力してね") {
             TextField("", text: $profile.name, prompt: placeholder("なお"))
                 .focused($focused, equals: .name)
                 .submitLabel(.next)
                 .onSubmit { focused = .id }
                 .onChange(of: profile.name) { _, value in
-                    if value.count > UserProfile.nameMaxLength { profile.name = String(value.prefix(UserProfile.nameMaxLength)) }
+                    if value.count > MyProfile.nameMaxLength { profile.name = String(value.prefix(MyProfile.nameMaxLength)) }
                 }
                 .glassInput()
         }
@@ -107,7 +107,7 @@ struct OnboardingView: View {
                 .onSubmit { focused = .location }
                 .onChange(of: profile.userID) { _, value in
                     // 大文字は小文字に直し、使えない文字は取り除く
-                    let cleaned = String(value.lowercased().filter { UserProfile.idAllowed.contains($0) }.prefix(UserProfile.idLengthRange.upperBound))
+                    let cleaned = String(value.lowercased().filter { MyProfile.idAllowed.contains($0) }.prefix(MyProfile.idLengthRange.upperBound))
                     if cleaned != value { profile.userID = cleaned }
                 }
                 .glassInput()

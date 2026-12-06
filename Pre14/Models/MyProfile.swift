@@ -1,7 +1,7 @@
 import Foundation
 
 /// 自分のプロフィール。いまは端末内（UserDefaults）に保存するだけ。Firestoreへの保存は別タスク。
-struct UserProfile: Codable, Equatable {
+struct MyProfile: Codable, Equatable {
     var name = ""
     var userID = ""
     var location = ""
@@ -47,7 +47,7 @@ enum MBTI {
 /// プロフィールの保存先。nil = まだ「はじめての設定」を終えていない。
 @MainActor
 final class ProfileStore: ObservableObject {
-    @Published private(set) var profile: UserProfile?
+    @Published private(set) var profile: MyProfile?
 
     private let key = "userProfile"
     private let defaults: UserDefaults
@@ -55,11 +55,11 @@ final class ProfileStore: ObservableObject {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         if let data = defaults.data(forKey: key) {
-            profile = try? JSONDecoder().decode(UserProfile.self, from: data)
+            profile = try? JSONDecoder().decode(MyProfile.self, from: data)
         }
     }
 
-    func save(_ profile: UserProfile) {
+    func save(_ profile: MyProfile) {
         self.profile = profile
         if let data = try? JSONEncoder().encode(profile) {
             defaults.set(data, forKey: key)
@@ -71,7 +71,7 @@ extension ProfileStore {
     /// Xcodeのプレビュー用（保存先を本番と分け、サンプルのプロフィールを入れてある）。
     static var preview: ProfileStore {
         let store = ProfileStore(defaults: UserDefaults(suiteName: "preview") ?? .standard)
-        store.save(UserProfile(name: "なお", userID: "nao0701", location: "函館市", zodiac: "かに座", mbti: "ENFP", bio: "よろしくね！"))
+        store.save(MyProfile(name: "なお", userID: "nao0701", location: "函館市", zodiac: "かに座", mbti: "ENFP", bio: "よろしくね！"))
         return store
     }
 }

@@ -7,7 +7,7 @@ struct MyView: View {
     @State private var isEditing = false
 
     var body: some View {
-        let profile = store.profile ?? UserProfile()
+        let profile = store.profile ?? MyProfile()
 
         ZStack(alignment: .top) {
             ScreenBackground(glows: GlowPreset.my)
@@ -44,7 +44,7 @@ struct MyView: View {
         }
     }
 
-    private func header(_ profile: UserProfile) -> some View {
+    private func header(_ profile: MyProfile) -> some View {
         HStack(spacing: 16) {
             AvatarView(initial: profile.initial, colors: (0xFF9B8E, 0xE9E4DA), size: 80)
             VStack(alignment: .leading, spacing: 2) {
@@ -59,7 +59,7 @@ struct MyView: View {
         .padding(.top, 8)
     }
 
-    private func infoCard(_ profile: UserProfile) -> some View {
+    private func infoCard(_ profile: MyProfile) -> some View {
         let rows: [(String, String)] = [
             ("所在地", profile.location),
             ("星座", profile.zodiac),
