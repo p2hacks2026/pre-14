@@ -138,10 +138,10 @@ struct PhotoDetailView: View {
     private func comments(_ photo: AlbumPhoto, friend: Friend) -> some View {
         VStack(spacing: 10) {
             if let text = photo.friendComment {
-                CommentBubble(name: "\(friend.name) のひと言", initial: friend.initial, colors: (friend.colors.from, 0xE9E4DA), text: text)
+                PhotoCommentCard(name: "\(friend.name) のひと言", initial: friend.initial, colors: (friend.colors.from, 0xE9E4DA), text: text)
             }
             if let text = photo.myComment {
-                CommentBubble(name: "あなたのひと言", initial: "", colors: (0xFF9B8E, 0xE9E4DA), text: text)
+                PhotoCommentCard(name: "あなたのひと言", initial: "", colors: (0xFF9B8E, 0xE9E4DA), text: text)
             }
         }
     }
@@ -172,8 +172,8 @@ struct PhotoDetailView: View {
     }
 }
 
-/// コメントの吹き出し（Figma: CommentBubble）。
-struct CommentBubble: View {
+/// コメントの吹き出し（写真に付く、名前入りのコメント。DesignSystemのCommentBubbleとは別物）。
+struct PhotoCommentCard: View {
     let name: String
     let initial: String
     let colors: (UInt32, UInt32)
