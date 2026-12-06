@@ -11,6 +11,13 @@ enum FirestoreRepository {
         UserProfileRepository.save(profile, completion: completion)
     }
 
+    static func fetchUserProfile(
+        uid: String,
+        completion: @escaping Completion<UserProfile?>
+    ) {
+        UserProfileRepository.fetch(uid: uid, completion: completion)
+    }
+
     static func createOrGetAlbum(
         for firstUID: String,
         and secondUID: String,
