@@ -12,15 +12,19 @@ struct OnboardingView: View {
     }
 
     let mode: Mode
-    let onDone: (MyProfile) -> Void
+    /// 保存に成功したあとに呼ぶ（編集のときは画面を閉じる）。初回は、保存されると画面が切り替わる。
+    var onSaved: () -> Void = {}
+    @EnvironmentObject private var store: ProfileStore
     @State private var profile: MyProfile
+    @State private var isSaving = false
+    @State private var errorMessage: String?
     @FocusState private var focused: Field?
 
     private enum Field: Hashable { case name, id, location, bio }
 
-    init(mode: Mode = .onboarding, profile: MyProfile = MyProfile(), onDone: @escaping (MyProfile) -> Void) {
+    init(mode: Mode = .onboarding, profile: MyProfile = MyProfile(), onSaved: @escaping () -> Void = {}) {
         self.mode = mode
-        self.onDone = onDone
+        self.onSaved = onSaved
         _profile = State(initialValue: profile)
     }
 
@@ -53,15 +57,35 @@ struct OnboardingView: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .safeAreaInset(edge: .bottom) {
-            GlassPillButton(title: mode.buttonTitle) {
-                focused = nil
-                profile.name = profile.name.trimmingCharacters(in: .whitespaces)
-                onDone(profile)
+            VStack(spacing: 8) {
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.appDanger)
+                        .multilineTextAlignment(.center)
+                }
+                GlassPillButton(title: isSaving ? "保存中…" : mode.buttonTitle) { submit() }
+                    .disabled(!profile.isValid || isSaving)
+                    .opacity(profile.isValid && !isSaving ? 1 : 0.4)
             }
-            .disabled(!profile.isValid)
-            .opacity(profile.isValid ? 1 : 0.4)
             .padding(.horizontal, 20)
             .padding(.bottom, 8)
+        }
+    }
+
+    private func submit() {
+        focused = nil
+        errorMessage = nil
+        isSaving = true
+        profile.name = profile.name.trimmingCharacters(in: .whitespaces)
+        store.save(profile) { result in
+            isSaving = false
+            switch result {
+            case .success:
+                onSaved()
+            case .failure(let error):
+                errorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -96,19 +120,19 @@ struct OnboardingView: View {
     private var idField: some View {
         LabeledField(
             title: "ID",
-            hint: profile.userID.isEmpty || profile.isIDValid ? "英小文字・数字・_（3〜20文字）" : "3文字以上で、英小文字・数字・_ だけ使えます"
+            hint: profile.publicID.isEmpty || profile.isIDValid ? "5〜20文字（英数字・ . _ - が使えます）" : "5文字以上で、英数字・ . _ - だけ使えます"
         ) {
-            TextField("", text: $profile.userID, prompt: placeholder("nao0701"))
+            TextField("", text: $profile.publicID, prompt: placeholder("nao0701"))
                 .focused($focused, equals: .id)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.asciiCapable)
                 .submitLabel(.next)
                 .onSubmit { focused = .location }
-                .onChange(of: profile.userID) { _, value in
-                    // 大文字は小文字に直し、使えない文字は取り除く
-                    let cleaned = String(value.lowercased().filter { MyProfile.idAllowed.contains($0) }.prefix(MyProfile.idLengthRange.upperBound))
-                    if cleaned != value { profile.userID = cleaned }
+                .onChange(of: profile.publicID) { _, value in
+                    // 使えない文字は取り除き、20文字までにする
+                    let cleaned = String(value.filter { MyProfile.idAllowed.contains($0) }.prefix(MyProfile.idMaxLength))
+                    if cleaned != value { profile.publicID = cleaned }
                 }
                 .glassInput()
         }
@@ -124,7 +148,7 @@ struct OnboardingView: View {
                     .glassInput(fontSize: 15)
             }
             LabeledField(title: "星座（任意）") {
-                PullDownField(selection: $profile.zodiac, options: Zodiac.all, title: "星座")
+                PullDownField(selection: $profile.zodiacSign, options: Zodiac.all, title: "星座")
             }
             LabeledField(title: "MBTI（任意）") {
                 PullDownField(selection: $profile.mbti, options: MBTI.all, title: "MBTI")
@@ -220,5 +244,5 @@ private struct PullDownField: View {
 }
 
 #Preview {
-    OnboardingView { _ in }
+    OnboardingView().environmentObject(ProfileStore.preview)
 }

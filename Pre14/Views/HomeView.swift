@@ -9,32 +9,68 @@ enum HomeStyle: String, CaseIterable, Identifiable {
     var label: String { self == .b ? "B案" : "C案" }
 }
 
-/// 01 ホーム（友達一覧）。見た目のみ（データは仮）。
+/// 01 ホーム（友達一覧）。友達を押すとアルバムへ、右上のアイコンでMyを開く。
 struct HomeView: View {
     @EnvironmentObject private var store: ProfileStore
+    @EnvironmentObject private var friends: FriendsStore
+    @EnvironmentObject private var invites: InviteCoordinator
     @AppStorage("homeStyle") private var style: HomeStyle = .b
+    @State private var path: [Route] = []
     @State private var showMy = false
-    private let friends = HomeFriend.samples
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        ZStack {
-            ScreenBackground(glows: GlowPreset.home)
+        NavigationStack(path: $path) {
+            ZStack {
+                ScreenBackground(glows: GlowPreset.home)
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                    switch style {
-                    case .b: gridB
-                    case .c: listC
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        header
+                        switch style {
+                        case .b: gridB
+                        case .c: listC
+                        }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 24)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
+                .refreshable { reload() }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .album(let id):
+                    AlbumView(friendID: id, path: $path)
+                case .photo(let friendID, let photoID):
+                    PhotoDetailView(friendID: friendID, photoID: photoID)
+                case .friendProfile(let id):
+                    FriendProfileView(friendID: id) { path.removeAll() }
+                }
             }
         }
         .sheet(isPresented: $showMy) {
             MyView()
+        }
+        .task { reload() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { reload() }
+        }
+        // 招待を受けて、はじめましての写真を送り終えたら、そのアルバムを開く
+        .onChange(of: invites.openAlbumID) { _, id in
+            guard let id else { return }
+            path = [.album(id)]
+            invites.openAlbumID = nil
+        }
+    }
+
+    /// Firestoreから友達（アルバム）を読み直す。相手が招待を受けたあとに、こちらにも出てくる。
+    private func reload() {
+        store.withUID { result in
+            if case .success(let uid) = result {
+                Task { @MainActor in friends.reload(myUID: uid) }
+            }
         }
     }
 
@@ -46,7 +82,7 @@ struct HomeView: View {
                 Text("クリオネ")
                     .font(.system(size: 34, weight: .bold))
                     .foregroundStyle(Color.appText)
-                Text("友達 \(friends.count)人")
+                Text("友達 \(friends.friends.count)人")
                     .font(.system(size: 13))
                     .foregroundStyle(Color.appTextSub)
             }
@@ -83,8 +119,9 @@ struct HomeView: View {
 
     private var gridB: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-            ForEach(friends) { friend in
+            ForEach(friends.friends) { friend in
                 SquareCardView(friend: friend)
+                    .onTapGesture { path.append(.album(friend.id)) }
             }
         }
     }
@@ -93,8 +130,9 @@ struct HomeView: View {
 
     private var listC: some View {
         VStack(spacing: 16) {
-            ForEach(friends) { friend in
+            ForEach(friends.friends) { friend in
                 RowCardView(friend: friend)
+                    .onTapGesture { path.append(.album(friend.id)) }
             }
         }
     }
@@ -104,11 +142,15 @@ struct HomeView: View {
 
 /// 案B: 正方形の友達カード。
 private struct SquareCardView: View {
-    let friend: HomeFriend
+    let friend: Friend
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            figmaGradient(friend.colors.0, friend.colors.1)
+            if let photo = friend.heroPhoto, photo.image != nil {
+                PhotoFill(photo: photo)
+            } else {
+                figmaGradient(friend.colors)
+            }
             LinearGradient(colors: [Color.appBase.opacity(0.1), Color.appBase.opacity(0.65)], startPoint: .top, endPoint: .bottom)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -128,17 +170,22 @@ private struct SquareCardView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: Radius.card))
         .overlay(RoundedRectangle(cornerRadius: Radius.card).strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
+        .contentShape(RoundedRectangle(cornerRadius: Radius.card))
     }
 }
 
 /// 案C: 横長の友達カード。
 private struct RowCardView: View {
-    let friend: HomeFriend
+    let friend: Friend
 
     var body: some View {
         HStack(spacing: 14) {
             RoundedRectangle(cornerRadius: 16)
-                .fill(figmaGradient(friend.colors.0, friend.colors.1))
+                .fill(figmaGradient(friend.colors))
+                .overlay {
+                    if let photo = friend.heroPhoto, photo.image != nil { PhotoFill(photo: photo) }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 16))
                 .frame(width: 96, height: 96)
             VStack(alignment: .leading, spacing: 4) {
                 Text(friend.name)
@@ -153,35 +200,23 @@ private struct RowCardView: View {
         }
         .padding(12)
         .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
+        .contentShape(RoundedRectangle(cornerRadius: Radius.card))
     }
 }
 
-/// 「＋」ボタン（写真を追加）。動作は未実装。
+/// 「＋」ボタン（写真を追加）。写真を足す流れ（Figma 15〜18）は、別のタスク。
 private struct AddPhotoButton: View {
     let size: CGFloat
 
     var body: some View {
-        // TODO: 写真の追加（別タスク）
+        // TODO: 写真を足す流れ
         GlassCircleButton(systemName: "plus", size: size) {}
     }
 }
 
-// MARK: - 仮データ
-
-struct HomeFriend: Identifiable {
-    let id = UUID()
-    let name: String
-    let subtitle: String
-    /// カードの色（Figmaのグラデーション。写真が入るまでの仮）
-    let colors: (UInt32, UInt32)
-
-    static let samples: [HomeFriend] = [
-        HomeFriend(name: "さよ", subtitle: "出会って42日・写真12枚", colors: (0x2E5A7A, 0xFF9B8E)),
-        HomeFriend(name: "ゆい", subtitle: "出会って18日・写真5枚", colors: (0x7C5A8F, 0xFF6B5E)),
-        HomeFriend(name: "たく", subtitle: "出会って3日・写真2枚", colors: (0x1F3B57, 0x5FA8D3)),
-    ]
-}
-
 #Preview {
-    HomeView().environmentObject(ProfileStore.preview)
+    HomeView()
+        .environmentObject(ProfileStore.preview)
+        .environmentObject(FriendsStore.preview)
+        .environmentObject(InviteCoordinator())
 }

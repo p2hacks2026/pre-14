@@ -18,6 +18,11 @@ extension Color {
     static let appAccent = Color(hex: 0xFF6B5E)        // color/accent
     static let appGlass = Color(hex: 0xF4EFE6, opacity: 0.14)       // color/glass
     static let appGlassStroke = Color(hex: 0xF4EFE6, opacity: 0.30) // color/glass-stroke
+    static let appGlassStrong = Color(hex: 0xF4EFE6, opacity: 0.22) // color/glass-strong
+    static let appDanger = Color(hex: 0xFF5A5F)        // color/danger
+    static let appAccentPressed = Color(hex: 0xE85A4E) // color/accent-pressed
+    static let appOnAccent = Color(hex: 0x16233A)      // color/on-accent（コーラルの上の文字）
+    static let appDeep = Color(hex: 0x0E1625)          // シートやカメラの暗い背景
     static let glowCyan = Color(hex: 0x5FA8D3, opacity: 0.55)       // color/glow-cyan
     static let glowCoral = Color(hex: 0xFF6B5E, opacity: 0.35)      // color/glow-coral
     static let glowMilk = Color(hex: 0xE9E4DA, opacity: 0.25)       // color/glow-milk

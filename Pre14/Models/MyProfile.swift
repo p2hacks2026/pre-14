@@ -80,13 +80,13 @@ final class ProfileStore: ObservableObject {
 
     /// Firestoreに保存して、成功したら端末にも保存する。IDが使われている場合などは `failure` を返す。
     func save(_ profile: MyProfile, completion: @escaping (Result<Void, Error>) -> Void) {
-        ensureSignedIn { [weak self] result in
+        withUID { [weak self] result in
             switch result {
             case .failure(let error):
-                completion(.failure(error))
+                Task { @MainActor in completion(.failure(error)) }
             case .success(let uid):
                 FirestoreRepository.saveUserProfile(profile.firestoreProfile(uid: uid)) { saved in
-                    DispatchQueue.main.async {
+                    Task { @MainActor in
                         if case .success = saved { self?.keepLocally(profile) }
                         completion(saved)
                     }
@@ -98,7 +98,7 @@ final class ProfileStore: ObservableObject {
     /// 起動時に、端末のプロフィールをもう一度Firestoreへ送る（前回の保存に失敗していた場合のため）。
     func syncToFirestore() {
         guard let profile else { return }
-        ensureSignedIn { result in
+        withUID { result in
             guard case .success(let uid) = result else { return }
             FirestoreRepository.saveUserProfile(profile.firestoreProfile(uid: uid)) { saved in
                 if case .failure(let error) = saved {
@@ -115,8 +115,8 @@ final class ProfileStore: ObservableObject {
         }
     }
 
-    /// 匿名ログインが終わっていなければ、ここでログインしてから実行する。
-    private func ensureSignedIn(_ action: @escaping (Result<String, Error>) -> Void) {
+    /// UIDを取得して実行する。匿名ログインが終わっていなければ、ここでログインする。
+    func withUID(_ action: @escaping (Result<String, Error>) -> Void) {
         if let uid = Firebase.auth.currentUser?.uid {
             action(.success(uid))
             return

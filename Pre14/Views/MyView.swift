@@ -1,10 +1,13 @@
 import SwiftUI
 
-/// 02 My（プロフィール）。Figma「02 My」からQRは除いてある（招待はAirDropのリンク）。
+/// 02 My（プロフィール）。Figma「03 My」からQRは除き、AirDropで友達を招待するボタンにしてある。
 struct MyView: View {
     @EnvironmentObject private var store: ProfileStore
     @Environment(\.dismiss) private var dismiss
     @State private var isEditing = false
+    @State private var shareItem: ShareItem?
+    @State private var isPreparingInvite = false
+    @State private var inviteError: String?
 
     var body: some View {
         let profile = store.profile ?? MyProfile()
@@ -15,17 +18,24 @@ struct MyView: View {
             VStack(alignment: .leading, spacing: 14) {
                 topBar
                 header(profile)
-                infoCard(profile)
+                InfoCard(rows: [
+                    ("所在地", profile.location),
+                    ("星座", profile.zodiacSign),
+                    ("MBTI", profile.mbti),
+                    ("一言", profile.bio),
+                ])
+                inviteSection
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 20)
             .padding(.top, 12)
         }
         .sheet(isPresented: $isEditing) {
-            OnboardingView(mode: .edit, profile: profile) { updated in
-                store.save(updated)
-                isEditing = false
-            }
+            OnboardingView(mode: .edit, profile: profile) { isEditing = false }
+        }
+        .sheet(item: $shareItem) { item in
+            ShareSheet(items: item.items)
+                .presentationDetents([.medium, .large])
         }
     }
 
@@ -39,8 +49,7 @@ struct MyView: View {
                 .padding(.horizontal, 16)
                 .frame(height: 34)
                 .glassBackground(Capsule())
-            // TODO: 招待リンクのAirDrop共有（招待のタスクで実装）
-            GlassCircleButton(systemName: "square.and.arrow.up") {}
+            GlassCircleButton(systemName: "square.and.arrow.up") { startInvite() }
         }
     }
 
@@ -51,7 +60,7 @@ struct MyView: View {
                 Text(profile.name)
                     .font(.system(size: 28, weight: .bold))
                     .foregroundStyle(Color.appText)
-                Text("@\(profile.userID)")
+                Text("@\(profile.publicID)")
                     .font(.system(size: 15))
                     .foregroundStyle(Color.appTextSub)
             }
@@ -59,33 +68,57 @@ struct MyView: View {
         .padding(.top, 8)
     }
 
-    private func infoCard(_ profile: MyProfile) -> some View {
-        let rows: [(String, String)] = [
-            ("所在地", profile.location),
-            ("星座", profile.zodiac),
-            ("MBTI", profile.mbti),
-            ("一言", profile.bio),
-        ]
-        return VStack(spacing: 0) {
-            ForEach(rows.indices, id: \.self) { index in
-                if index > 0 {
-                    Rectangle().fill(Color.appGlassStroke).frame(height: 1).padding(.horizontal, 18)
-                }
-                HStack {
-                    Text(rows[index].0)
-                        .foregroundStyle(Color.appTextSub)
-                    Spacer(minLength: 16)
-                    Text(rows[index].1.isEmpty ? "未設定" : rows[index].1)
-                        .fontWeight(.medium)
-                        .foregroundStyle(rows[index].1.isEmpty ? Color.appTextSub.opacity(0.7) : Color.appText)
-                        .multilineTextAlignment(.trailing)
-                }
-                .font(.system(size: 15))
-                .padding(.horizontal, 18)
-                .padding(.vertical, 11)
+    // MARK: AirDropで友達を招待
+
+    private var inviteSection: some View {
+        VStack(spacing: 8) {
+            GlassPillButton(title: isPreparingInvite ? "招待を準備中…" : "AirDropで友達を招待") { startInvite() }
+                .disabled(isPreparingInvite)
+            Text("近くの友達に、招待リンクをAirDropで送ります。友達がリンクを開くと、2人のアルバムができます")
+                .font(.system(size: 12))
+                .foregroundStyle(Color.appTextSub)
+                .multilineTextAlignment(.center)
+            if let inviteError {
+                Text(inviteError)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.appDanger)
+                    .multilineTextAlignment(.center)
             }
         }
-        .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
+        .padding(.top, 8)
+    }
+
+    /// 招待を作って、共有シート（AirDropを選べる）を出す。
+    private func startInvite() {
+        guard !isPreparingInvite else { return }
+        isPreparingInvite = true
+        inviteError = nil
+        store.withUID { result in
+            guard case .success = result else {
+                Task { @MainActor in finishInvite(error: "ログインできませんでした。通信を確認してね") }
+                return
+            }
+            InviteRepository.create { created in
+                Task { @MainActor in
+                    switch created {
+                    case .success(let token):
+                        if let url = InviteRepository.url(for: token) {
+                            shareItem = ShareItem(items: [url])
+                            finishInvite(error: nil)
+                        } else {
+                            finishInvite(error: "招待リンクを作れませんでした")
+                        }
+                    case .failure(let error):
+                        finishInvite(error: "招待を作れませんでした: \(error.localizedDescription)")
+                    }
+                }
+            }
+        }
+    }
+
+    private func finishInvite(error: String?) {
+        isPreparingInvite = false
+        inviteError = error
     }
 }
 

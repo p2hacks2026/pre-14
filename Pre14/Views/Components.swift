@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - ガラス風の見た目
 
@@ -129,5 +130,156 @@ struct ScreenBackground: View {
             Color.appBase.ignoresSafeArea()
             GlowBackground(glows: glows)
         }
+    }
+}
+
+// MARK: - ボタン・部品（画面をまたいで使うもの）
+
+/// コーラルの大きいボタン（Figma: AppButton Primary）。1画面に1つまで。
+struct PrimaryButton: View {
+    let title: String
+    var isEnabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.appOnAccent)
+                .frame(maxWidth: .infinity)
+                .frame(height: 50)
+                .background(Color.appAccent, in: Capsule())
+        }
+        .buttonStyle(PressableStyle())
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.4)
+    }
+}
+
+/// 押している間だけ、少し暗いコーラルにするためのスタイル。
+private struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
+/// 左上の「戻る」ボタン。
+struct BackButton: View {
+    @Environment(\.dismiss) private var dismiss
+    var systemName = "chevron.left"
+
+    var body: some View {
+        GlassCircleButton(systemName: systemName) { dismiss() }
+    }
+}
+
+/// 写真の上に出す小さなラベル（「はじめまして」など）。
+struct PhotoChip: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(Color.appText)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(.ultraThinMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.appGlassStroke, lineWidth: 1))
+    }
+}
+
+/// 項目名と値が並ぶカード（プロフィールの情報）。値が空なら「未設定」。
+struct InfoCard: View {
+    let rows: [(String, String)]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(rows.indices, id: \.self) { index in
+                if index > 0 {
+                    Rectangle().fill(Color.appGlassStroke).frame(height: 1).padding(.horizontal, 18)
+                }
+                HStack {
+                    Text(rows[index].0)
+                        .foregroundStyle(Color.appTextSub)
+                    Spacer(minLength: 16)
+                    Text(rows[index].1.isEmpty ? "未設定" : rows[index].1)
+                        .fontWeight(.medium)
+                        .foregroundStyle(rows[index].1.isEmpty ? Color.appTextSub.opacity(0.7) : Color.appText)
+                        .multilineTextAlignment(.trailing)
+                }
+                .font(.system(size: 15))
+                .padding(.horizontal, 18)
+                .padding(.vertical, 11)
+            }
+        }
+        .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
+    }
+}
+
+/// 写真1枚の表示。端末内の写真があればそれを、なければダミーのグラデーションを、枠いっぱいに出す。
+struct PhotoFill: View {
+    let photo: AlbumPhoto
+
+    var body: some View {
+        if let image = photo.image {
+            Image(uiImage: image).resizable().scaledToFill()
+        } else {
+            figmaGradient(photo.colors)
+        }
+    }
+}
+
+/// 正方形の写真サムネイル（幅いっぱい）。
+struct PhotoThumb: View {
+    let photo: AlbumPhoto
+    var cornerRadius: CGFloat = 16
+
+    var body: some View {
+        Color.clear
+            .aspectRatio(1, contentMode: .fit)
+            .overlay(PhotoFill(photo: photo))
+            .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius).strokeBorder(Color.white.opacity(0.3), lineWidth: 1))
+    }
+}
+
+// MARK: - 共有シート（AirDropなど）
+
+/// iOS標準の共有シート。AirDropは、ここから選んで送る。
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+struct ShareItem: Identifiable {
+    let id = UUID()
+    let items: [Any]
+}
+
+// MARK: - 下から出るシートの見た目（Figma: 通知までの日数 など）
+
+extension View {
+    func appSheetStyle() -> some View {
+        self
+            .presentationBackground(Color(hex: 0x1B2A47))
+            .presentationCornerRadius(28)
+            .presentationDragIndicator(.visible)
+    }
+}
+
+/// ナビゲーションバーを隠したままでも、左端からのスワイプで戻れるようにする。
+extension UINavigationController: UIGestureRecognizerDelegate {
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = self
+    }
+
+    public func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        viewControllers.count > 1
     }
 }
