@@ -1,26 +1,35 @@
 rules_version = '2';
 
-// Firebase Storageのセキュリティルール（案）。Firebaseコンソール → Storage → ルール に貼って「公開」する。
-// このリポジトリからは自動では反映されない。Storageを使うには、Blazeプランが必要。
-// 注意: 試していない。コンソールの「ルールプレイグラウンド」で確認してから使うこと。
-// 写真は `albums/{albumId}/photos/{photoId}.jpg` に置く。読み書きできるのは、そのアルバムの2人だけ
-// （Firestoreの `albums/{albumId}.memberUIDs` を見て決める）。
+// Storageのセキュリティルール（案）。Firebaseコンソール → Storage → ルール に貼って「公開」する。
+// このリポジトリからは自動では反映されない。保存場所は SETUP_IOS.md を参照。
+// 注意: エミュレーターでは試していない。コンソールの「ルールプレイグラウンド」で確認してから使うこと。
 service firebase.storage {
   match /b/{bucket}/o {
 
-    function isMember(albumId) {
-      return request.auth != null
-        && request.auth.uid in firestore.get(/databases/(default)/documents/albums/$(albumId)).data.memberUIDs;
+    function signedIn() {
+      return request.auth != null;
     }
 
-    match /albums/{albumId}/photos/{photoId} {
-      allow read: if isMember(albumId);
-      // 10MB未満のJPEGだけ。作成だけ許し、上書きはさせない。
-      allow create: if isMember(albumId)
-        && request.resource.size < 10 * 1024 * 1024
-        && request.resource.contentType == 'image/jpeg';
-      // 投稿の登録に失敗したときに、アップロードした写真を取り消すため。
-      allow delete: if isMember(albumId);
+    function isJpegUnder(megabytes) {
+      return request.resource.contentType == 'image/jpeg'
+        && request.resource.size < megabytes * 1024 * 1024;
+    }
+
+    // アイコン写真: ログインしていれば誰でも読める（友達の表示に必要）。書けるのは本人だけ。
+    match /users/{uid}/icon.jpg {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid && isJpegUnder(2);
+    }
+
+    // アルバムの写真: Firestoreの albums/{pairKey} のメンバーだけが読み書きできる。
+    match /albums/{pairKey}/photos/{fileName} {
+      function albumMember() {
+        return signedIn()
+          && request.auth.uid in firestore.get(/databases/(default)/documents/albums/$(pairKey)).data.memberUIDs;
+      }
+      allow read: if albumMember();
+      allow create: if albumMember() && isJpegUnder(10);
+      allow delete: if albumMember();
     }
   }
 }
