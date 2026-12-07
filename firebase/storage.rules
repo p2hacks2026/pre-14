@@ -1,0 +1,26 @@
+rules_version = '2';
+
+// Firebase Storageのセキュリティルール（案）。Firebaseコンソール → Storage → ルール に貼って「公開」する。
+// このリポジトリからは自動では反映されない。Storageを使うには、Blazeプランが必要。
+// 注意: 試していない。コンソールの「ルールプレイグラウンド」で確認してから使うこと。
+// 写真は `albums/{albumId}/photos/{photoId}.jpg` に置く。読み書きできるのは、そのアルバムの2人だけ
+// （Firestoreの `albums/{albumId}.memberUIDs` を見て決める）。
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isMember(albumId) {
+      return request.auth != null
+        && request.auth.uid in firestore.get(/databases/(default)/documents/albums/$(albumId)).data.memberUIDs;
+    }
+
+    match /albums/{albumId}/photos/{photoId} {
+      allow read: if isMember(albumId);
+      // 10MB未満のJPEGだけ。作成だけ許し、上書きはさせない。
+      allow create: if isMember(albumId)
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+      // 投稿の登録に失敗したときに、アップロードした写真を取り消すため。
+      allow delete: if isMember(albumId);
+    }
+  }
+}

@@ -104,6 +104,8 @@ enum PhotoRepository {
                 ]
                 if existingFirstPhotoID == nil {
                     albumUpdates["firstPhotoID"] = firstPhotoID
+                    // 出会った日時は、「はじめましての1枚」を撮った日時にする
+                    albumUpdates["metAt"] = Timestamp(date: photos[0].input.capturedAt)
                 }
                 transaction.updateData(albumUpdates, forDocument: albumReference)
 

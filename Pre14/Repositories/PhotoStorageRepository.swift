@@ -19,6 +19,22 @@ enum PhotoStorageRepository {
         upload(photos, at: 0, uploaded: [], completion: completion)
     }
 
+    /// Storageの写真を読み込む（1枚、最大10MB）。
+    static func download(
+        imagePath: String,
+        completion: @escaping FirestoreRepository.Completion<Data>
+    ) {
+        Firebase.storage.reference(withPath: imagePath).getData(maxSize: 10 * 1024 * 1024) { data, error in
+            if let error {
+                completion(.failure(error))
+            } else if let data {
+                completion(.success(data))
+            } else {
+                completion(.failure(FirestoreRepositoryError.emptyPhotoData))
+            }
+        }
+    }
+
     static func failAfterCleaning<Value>(
         _ references: [StorageReference],
         originalError: Error,

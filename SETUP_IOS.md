@@ -84,7 +84,10 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 - 写真の複数投稿は、選択順の配列で`postPhotos`に渡す（1回につき最大499枚）。全画像のアップロード後、Firestoreトランザクションで写真群を登録し、`firstPhotoID`が未設定なら選択順の先頭を初回写真にする。同時投稿では先にトランザクションが確定した投稿群が初回になる。アップロードまたは登録に失敗した場合は、その投稿群を登録せず、アップロード済み画像の削除も試みる。
 - カメラ撮影と写真ライブラリ選択のどちらも、JPEGデータと撮影日時を`postPhotos`へ渡す。同じFirestore登録処理を使う。
 - `photos`は撮影日時の降順、`comments`は投稿日時の昇順、アルバムは`lastUpdatedAt`の降順で取得する。
-- Firestoreのルールの案を `firebase/firestore.rules` に置いた（コンソールに貼って使う。自動では反映されない）。Storageのルールは含まれない。クライアント側のUID確認だけではデータを保護できないため、実データを使う前にFirebaseコンソールでルールを設定する。
+- 「はじめましての1枚」を登録するとき、`albums/{pairKey}` の `metAt`（出会った日時）を、その写真の撮影日時に更新する（初回写真が決まるときだけ）。
+- アルバムを開くときは、`photos` を読み、端末にまだ無い写真（相手が撮った写真や、再起動後の自分の写真）をStorageから読み込む。どちらも `AppConfig.photoUploadEnabled` が true のときだけ動く。
+- 写真を消すと、いまは端末内だけ消える（読み込み直しても戻らないよう、この端末で非表示にする）。Firestore／Storageからの削除は未実装。
+- Firestoreのルールの案を `firebase/firestore.rules`、Storageのルールの案を `firebase/storage.rules` に置いた（コンソールに貼って使う。自動では反映されない）。クライアント側のUID確認だけではデータを保護できないため、実データを使う前にFirebaseコンソールでルールを設定する。
 
 ## 5. 自分用のBundle IDで実機に入れる（別のApple IDの人）
 同じBundle IDは別のApple IDのTeamでは登録できないので、自分専用のIDに変える。`project.pbxproj` は書き換えない。
