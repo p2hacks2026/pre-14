@@ -80,11 +80,12 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 - `publicIDs/{publicID}`は公開IDからUIDを引くための対応表。公開IDの設定・変更はトランザクションで一意性を確保し、変更時に以前の公開IDを解放する。
 - `zodiacSign`、`mbti`、`location`、`bio`は任意項目。所在地はGPSではなく、ユーザーが入力した地域名を保存する。
 - 写真はFirebase Storageの`albums/{pairKey}/photos/{photoID}.jpg`に保存し、FirestoreにはダウンロードURLではなく`imagePath`を保存する。
+- アイコン写真は長い辺512pxに縮めて、Firebase Storageの`users/{uid}/icon.jpg`に上書きで保存し、ダウンロードURLを`users/{uid}`の`iconURL`に入れる。アルバムの写真と同じく、`AppConfig.photoUploadEnabled`が`true`のときだけ上げる（`false`の間は端末内だけ）。
 - `lastUpdatedAt`はアルバム作成時は`null`とし、写真登録時だけサーバー時刻に更新する。コメント投稿時は更新しない。
 - 写真の複数投稿は、選択順の配列で`postPhotos`に渡す（1回につき最大499枚）。全画像のアップロード後、Firestoreトランザクションで写真群を登録し、`firstPhotoID`が未設定なら選択順の先頭を初回写真にする。同時投稿では先にトランザクションが確定した投稿群が初回になる。アップロードまたは登録に失敗した場合は、その投稿群を登録せず、アップロード済み画像の削除も試みる。
 - カメラ撮影と写真ライブラリ選択のどちらも、JPEGデータと撮影日時を`postPhotos`へ渡す。同じFirestore登録処理を使う。
 - `photos`は撮影日時の降順、`comments`は投稿日時の昇順、アルバムは`lastUpdatedAt`の降順で取得する。
-- Firestoreのルールの案を `firebase/firestore.rules` に置いた（コンソールに貼って使う。自動では反映されない）。Storageのルールは含まれない。クライアント側のUID確認だけではデータを保護できないため、実データを使う前にFirebaseコンソールでルールを設定する。
+- Firestoreのルールの案を `firebase/firestore.rules` に置いた（コンソールに貼って使う。自動では反映されない）。Storageのルールの案は `firebase/storage.rules`。クライアント側のUID確認だけではデータを保護できないため、実データを使う前にFirebaseコンソールでルールを設定する。
 
 ## 5. 自分用のBundle IDで実機に入れる（別のApple IDの人）
 同じBundle IDは別のApple IDのTeamでは登録できないので、自分専用のIDに変える。`project.pbxproj` は書き換えない。

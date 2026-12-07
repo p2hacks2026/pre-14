@@ -34,29 +34,28 @@ struct OnboardingView: View {
 
     var body: some View {
         ZStack {
-            ScreenBackground(glows: GlowPreset.onboarding)
+            AppBackground(glow: .onboarding)
 
             ScrollView {
-                VStack(spacing: 12) {
+                VStack(spacing: Spacing.gap) {
                     Text(mode.title)
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundStyle(Color.appText)
+                        .textStyle(.titleMedium)
+                        .foregroundStyle(Color.textMain)
                     Text(mode.subtitle)
-                        .font(.system(size: 14))
-                        .foregroundStyle(Color.appTextSub)
+                        .textStyle(.body)
+                        .foregroundStyle(Color.textSub)
                         .multilineTextAlignment(.center)
 
                     avatarPicker
-                        .padding(.vertical, 8)
+                        .padding(.vertical, Spacing.s8)
 
                     nameField
                     idField
                     optionalRow
                     bioField
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 24)
-                .padding(.bottom, 24)
+                .padding(.horizontal, Spacing.screen)
+                .padding(.vertical, Spacing.s24)
             }
             .scrollDismissesKeyboard(.interactively)
         }
@@ -69,19 +68,18 @@ struct OnboardingView: View {
             icon = image
         }
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) {
+            VStack(spacing: Spacing.s8) {
                 if let errorMessage {
                     Text(errorMessage)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Color.appDanger)
+                        .textStyle(.callout)
+                        .foregroundStyle(Color.danger)
                         .multilineTextAlignment(.center)
                 }
-                GlassPillButton(title: isSaving ? "保存中…" : mode.buttonTitle) { submit() }
+                AppButton(title: isSaving ? "保存中…" : mode.buttonTitle) { submit() }
                     .disabled(!profile.isValid || isSaving)
-                    .opacity(profile.isValid && !isSaving ? 1 : 0.4)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
+            .padding(.horizontal, Spacing.screen)
+            .padding(.bottom, Spacing.s8)
         }
     }
 
@@ -90,11 +88,13 @@ struct OnboardingView: View {
         errorMessage = nil
         isSaving = true
         profile.name = profile.name.trimmingCharacters(in: .whitespaces)
-        store.save(profile) { result in
+        // アイコンを選び直したときだけ、Storageへ上げる
+        let newIcon = icon !== store.icon ? icon : nil
+        store.save(profile, newIcon: newIcon) { result in
             isSaving = false
             switch result {
             case .success:
-                if icon !== store.icon { store.setIcon(icon) }
+                if let newIcon { store.setIcon(newIcon) }
                 onSaved()
             case .failure(let error):
                 errorMessage = error.localizedDescription
@@ -106,23 +106,22 @@ struct OnboardingView: View {
 
     /// アイコン（Figma「19 プロフィールの編集」）。押すと「21 アイコン写真の変更」のシートを出す。
     private var avatarPicker: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: Spacing.s8) {
             Button { showIconPicker = true } label: {
-                AvatarView(
+                Avatar(
                     initial: profile.initial.isEmpty ? "？" : profile.initial,
-                    colors: (0x5FA8D3, 0xE9E4DA),
-                    size: 88,
-                    image: icon
+                    image: icon.map { Image(uiImage: $0) },
+                    size: 88
                 )
             }
             .buttonStyle(.plain)
             .overlay(alignment: .bottomTrailing) {
-                GlassCircleButton(systemName: "camera.fill", size: 32, tint: .appAccent) { showIconPicker = true }
-                    .offset(x: 4, y: 4)
+                IconButton(systemName: AppIcon.camera.symbolName, label: "アイコン写真を変更", size: 32) { showIconPicker = true }
+                    .offset(x: Spacing.s4, y: Spacing.s4)
             }
             Button("アイコン写真を変更") { showIconPicker = true }
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color.appAccent)
+                .textStyle(.caption)
+                .foregroundStyle(Color.accent)
                 .buttonStyle(.plain)
         }
     }
@@ -162,13 +161,13 @@ struct OnboardingView: View {
     }
 
     private var optionalRow: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: Spacing.s8) {
             LabeledField(title: "所在地（任意）") {
                 TextField("", text: $profile.location, prompt: placeholder("函館市"))
                     .focused($focused, equals: .location)
                     .submitLabel(.next)
                     .onSubmit { focused = .bio }
-                    .glassInput(fontSize: 15)
+                    .glassInput()
             }
             LabeledField(title: "星座（任意）") {
                 PullDownField(selection: $profile.zodiacSign, options: Zodiac.all, title: "星座")
@@ -190,7 +189,7 @@ struct OnboardingView: View {
     }
 
     private func placeholder(_ text: String) -> Text {
-        Text(text).foregroundStyle(Color.appTextSub.opacity(0.7))
+        Text(text).foregroundStyle(Color.textSub)
     }
 }
 
@@ -203,17 +202,17 @@ private struct LabeledField<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Spacing.s8) {
             Text(title)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color.appTextSub)
+                .textStyle(.label)
+                .foregroundStyle(Color.textSub)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             content
             if let hint {
                 Text(hint)
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color.appTextSub)
+                    .textStyle(.captionSmall)
+                    .foregroundStyle(Color.textSub)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,15 +220,15 @@ private struct LabeledField<Content: View>: View {
 }
 
 private extension View {
-    /// ガラス風の入力欄（Figma: Input）。
-    func glassInput(fontSize: CGFloat = 17) -> some View {
+    /// ガラス風の入力欄（Figma: InputField と同じ見た目。フォーカスの移動と補足のために、ここで組み立てる）。
+    func glassInput() -> some View {
         self
-            .font(.system(size: fontSize))
-            .foregroundStyle(Color.appText)
-            .tint(Color.appAccent)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 15)
-            .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
+            .textStyle(.body)
+            .foregroundStyle(Color.textMain)
+            .tint(Color.accent)
+            .padding(.horizontal, Spacing.s16)
+            .frame(minHeight: 48)
+            .glassSurface(in: RoundedRectangle(cornerRadius: Radius.md))
     }
 }
 
@@ -248,20 +247,20 @@ private struct PullDownField: View {
                 }
             }
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: Spacing.s4) {
                 Text(selection.isEmpty ? "未選択" : selection)
-                    .foregroundStyle(selection.isEmpty ? Color.appTextSub.opacity(0.7) : Color.appText)
+                    .foregroundStyle(selection.isEmpty ? Color.textSub : Color.textMain)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Color.appTextSub)
+                Image(icon: .expand)
+                    .iconStyle(.small)
+                    .foregroundStyle(Color.textSub)
             }
-            .font(.system(size: 15))
-            .padding(.horizontal, 16)
-            .padding(.vertical, 15)
-            .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
+            .textStyle(.body)
+            .padding(.horizontal, Spacing.s16)
+            .frame(minHeight: 48)
+            .glassSurface(in: RoundedRectangle(cornerRadius: Radius.md))
         }
     }
 }

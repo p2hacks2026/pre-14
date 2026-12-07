@@ -10,6 +10,8 @@ struct MyProfile: Codable, Equatable {
     var zodiacSign = ""   // 空 = 未選択
     var mbti = ""         // 空 = 未選択
     var bio = ""
+    /// Storageに上げたアイコン写真のURL。nil = まだ上げていない（端末内だけ、またはアイコンなし）。
+    var iconURL: String?
 
     static let nameMaxLength = 20
     static let idMaxLength = 20
@@ -36,6 +38,7 @@ struct MyProfile: Codable, Equatable {
         return UserProfile(
             id: uid,
             name: name.trimmingCharacters(in: .whitespaces),
+            iconURL: iconURL,
             publicID: orNil(publicID),
             zodiacSign: orNil(zodiacSign),
             mbti: orNil(mbti),
@@ -66,7 +69,7 @@ enum MBTI {
 final class ProfileStore: ObservableObject {
     @Published private(set) var profile: MyProfile?
     /// アイコン写真（Figma「21 アイコン写真の変更」）。nil = イニシャルとグラデーションで表示。
-    /// Storageへのアップロードは `AppConfig.photoUploadEnabled` と同じく保留中なので、いまは端末内だけ。
+    /// 端末にも保存する。`AppConfig.photoUploadEnabled` が true のときは、Storageにも上げて `users/{uid}.iconURL` に入れる。
     @Published private(set) var icon: UIImage?
 
     private let key = "userProfile"
@@ -106,31 +109,56 @@ final class ProfileStore: ObservableObject {
     var uid: String? { Firebase.auth.currentUser?.uid }
 
     /// Firestoreに保存して、成功したら端末にも保存する。IDが使われている場合などは `failure` を返す。
-    func save(_ profile: MyProfile, completion: @escaping (Result<Void, Error>) -> Void) {
+    /// `newIcon` を渡すと、先にアイコン写真をStorageへ上げ、そのURLをプロフィールに入れてから保存する
+    /// （`AppConfig.photoUploadEnabled` が false の間は上げない）。
+    func save(_ profile: MyProfile, newIcon: UIImage? = nil, completion: @escaping (Result<Void, Error>) -> Void) {
         withUID { [weak self] result in
             switch result {
             case .failure(let error):
                 Task { @MainActor in completion(.failure(error)) }
             case .success(let uid):
-                FirestoreRepository.saveUserProfile(profile.firestoreProfile(uid: uid)) { saved in
-                    Task { @MainActor in
-                        if case .success = saved { self?.keepLocally(profile) }
-                        completion(saved)
+                Self.uploadIconIfNeeded(newIcon, uid: uid) { uploaded in
+                    switch uploaded {
+                    case .failure(let error):
+                        Task { @MainActor in completion(.failure(error)) }
+                    case .success(let iconURL):
+                        var profile = profile
+                        if let iconURL { profile.iconURL = iconURL }
+                        FirestoreRepository.saveUserProfile(profile.firestoreProfile(uid: uid)) { saved in
+                            Task { @MainActor in
+                                if case .success = saved { self?.keepLocally(profile) }
+                                completion(saved)
+                            }
+                        }
                     }
                 }
             }
         }
     }
 
+    /// アイコン写真をStorageへ上げて、URLを返す。上げないとき（写真なし・スイッチがオフ）は nil。
+    private nonisolated static func uploadIconIfNeeded(
+        _ image: UIImage?,
+        uid: String,
+        completion: @escaping (Result<String?, Error>) -> Void
+    ) {
+        guard AppConfig.photoUploadEnabled, let image else {
+            completion(.success(nil))
+            return
+        }
+        UserProfileRepository.uploadIcon(image, uid: uid) { result in
+            completion(result.map { Optional($0) })
+        }
+    }
+
     /// 起動時に、端末のプロフィールをもう一度Firestoreへ送る（前回の保存に失敗していた場合のため）。
+    /// アイコン写真がまだStorageに上がっていなければ、ここで上げる。
     func syncToFirestore() {
         guard let profile else { return }
-        withUID { result in
-            guard case .success(let uid) = result else { return }
-            FirestoreRepository.saveUserProfile(profile.firestoreProfile(uid: uid)) { saved in
-                if case .failure(let error) = saved {
-                    print("プロフィールのFirestore保存に失敗: \(error)")
-                }
+        let pendingIcon = profile.iconURL == nil ? icon : nil
+        save(profile, newIcon: pendingIcon) { result in
+            if case .failure(let error) = result {
+                print("プロフィールのFirestore保存に失敗: \(error)")
             }
         }
     }
