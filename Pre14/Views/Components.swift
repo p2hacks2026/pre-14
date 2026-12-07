@@ -56,16 +56,26 @@ struct AvatarView: View {
     let initial: String
     let colors: (UInt32, UInt32)
     let size: CGFloat
+    /// アイコン写真。nil のときは、イニシャルとグラデーション。
+    var image: UIImage? = nil
 
     var body: some View {
         Circle()
             .fill(figmaGradient(colors.0, colors.1))
             .frame(width: size, height: size)
-            .overlay(
-                Text(initial)
-                    .font(.system(size: size * 0.4, weight: .bold))
-                    .foregroundStyle(Color.appBase)
-            )
+            .overlay {
+                if let image {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: size, height: size)
+                        .clipShape(Circle())
+                } else {
+                    Text(initial)
+                        .font(.system(size: size * 0.4, weight: .bold))
+                        .foregroundStyle(Color.appBase)
+                }
+            }
             .overlay(Circle().strokeBorder(Color.appGlassStroke, lineWidth: 1.5))
     }
 }

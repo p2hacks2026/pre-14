@@ -140,6 +140,26 @@ final class FriendsStore: ObservableObject {
         }
     }
 
+    /// 写真を足す（Figma 15〜18 の流れの最後）。撮った順に後ろへ足す（先頭は「はじめましての1枚」のまま）。
+    func addPhoto(_ image: UIImage, to friendID: String, myUID: String?) {
+        guard let index = friends.firstIndex(where: { $0.id == friendID }) else { return }
+        let now = Date()
+        let friend = friends[index]
+        let photo = AlbumPhoto(
+            id: UUID().uuidString.lowercased(),
+            colors: friend.colors, image: image, takenAt: now,
+            isFirstMeeting: friend.photos.isEmpty,
+            milestone: friend.milestoneLabel(at: now)
+        )
+        friends[index].photos.append(photo)
+        friends[index].lastUpdatedAt = now
+
+        guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
+        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now)], to: friendID, postedByUID: myUID) { result in
+            if case .failure(let error) = result { print("写真の投稿に失敗: \(error)") }
+        }
+    }
+
     /// 1枚につき1回だけ書ける。すでに書いていたら何もしない。
     func addMyComment(_ text: String, photoID: String, friendID: String) {
         guard let f = friends.firstIndex(where: { $0.id == friendID }),
