@@ -46,6 +46,8 @@ struct AlbumView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        // 開くたびに、相手が足した写真も読み込む（ホームに戻らなくても、並ぶようにする）
+        .task { friends.loadPhotos(albumID: friendID) }
         .photoSourceFlow(isPresented: $showAddPhoto, title: "写真を追加", cameraCaption: "2人で写って、思い出を1枚残そう") { image in
             friends.addPhoto(image, to: friendID, myUID: store.uid)
         }
