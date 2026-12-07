@@ -1,0 +1,34 @@
+# 画面のコードに残っている色・文字・余白の直書きを、PRごとに一覧にする。
+# 今は画面の置き換えが終わっていないので、見つかっても失敗にはしない（結果は Summary に出る）。
+# 置き換えが終わったら、`--strict` をつけて失敗させるように変える。
+name: デザイントークンのチェック
+
+on:
+  pull_request:
+    paths:
+      - "Pre14/**/*.swift"
+      - "scripts/check-design-tokens.sh"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 直書きを数える
+        run: |
+          scripts/check-design-tokens.sh | tee result.txt
+          {
+            echo "### デザイントークンのチェック"
+            echo
+            head -n 1 result.txt
+            echo
+            echo '<details><summary>一覧</summary>'
+            echo
+            echo '```'
+            tail -n +2 result.txt
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
