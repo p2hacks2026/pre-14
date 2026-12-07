@@ -274,6 +274,34 @@ struct ShareItem: Identifiable {
     let items: [Any]
 }
 
+/// 招待リンクを共有シートに渡す。送り先によって中身を変える。
+/// - AirDrop: リンクだけ（実機で、相手のアプリが開くことを確認済みの形）
+/// - メッセージ・LINE・コピーなど: 誘い文とリンク。`pre14://` は押せない場合があるので、
+///   アプリを入れてからリンクをコピーして開けるよう、文章で伝える。
+final class InviteShareSource: NSObject, UIActivityItemSource {
+    let url: URL
+
+    init(url: URL) { self.url = url }
+
+    static func message(for url: URL) -> String {
+        "OverTureで友達になろう！アプリを入れたら、このリンクを開いてね（押せないときは、リンクをコピーしてSafariのアドレス欄に貼ってね）\n\(url.absoluteString)"
+    }
+
+    func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
+        url
+    }
+
+    func activityViewController(_ activityViewController: UIActivityViewController,
+                                itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
+        activityType == .airDrop ? url : Self.message(for: url)
+    }
+
+    func activityViewController(_ activityViewController: UIActivityViewController,
+                                subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
+        "OverTureへの招待"
+    }
+}
+
 // MARK: - 下から出るシートの見た目（Figma: 通知までの日数 など）
 
 extension View {
