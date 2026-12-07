@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 /// 友達（アルバム）の一覧と、画面からの操作。
-/// - 本物: Firestoreの `albums`（招待で作ったもの）。写真は、`AppConfig.photoUploadEnabled` が true になるまで端末内だけ。
+/// - 本物: Firestoreの `albums`（招待で作ったもの）。写真は、`AppConfig.photoUploadEnabled` が true のときStorageにも保存する（false なら端末内だけ）。
 /// - 仮: サンプルの友達、リマインダー設定、コメント（端末内だけ）。
 @MainActor
 final class FriendsStore: ObservableObject {
