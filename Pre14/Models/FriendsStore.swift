@@ -85,12 +85,12 @@ final class FriendsStore: ObservableObject {
         InviteRepository.accept(token: token) { result in
             switch result {
             case .failure(let error):
-                completion(.failure(error))
+                completion(.failure(InviteStepError(step: "招待の確認", underlying: error)))
             case .success(let inviterUID):
                 FirestoreRepository.createOrGetAlbum(for: myUID, and: inviterUID, metAt: Date()) { albumResult in
                     switch albumResult {
                     case .failure(let error):
-                        completion(.failure(error))
+                        completion(.failure(InviteStepError(step: "アルバムの作成", underlying: error)))
                     case .success(let albumID):
                         FirestoreRepository.fetchUserProfile(uid: inviterUID) { profileResult in
                             Task { @MainActor in
@@ -206,4 +206,19 @@ final class FriendsStore: ObservableObject {
 
 extension FriendsStore {
     static var preview: FriendsStore { FriendsStore(defaults: UserDefaults(suiteName: "preview") ?? .standard) }
+}
+
+/// 招待を受けるときに、どの段階で失敗したかを伝えるエラー（権限のエラーなどの、切り分け用）。
+/// 招待の確認 → アルバムの作成 の順に進む。Firestoreのエラーだけ段階をつけ、
+/// 期限切れなど、読んで分かる理由（`InviteError`）は、そのまま出す。
+struct InviteStepError: LocalizedError {
+    let step: String
+    let underlying: Error
+
+    var errorDescription: String? {
+        if (underlying as NSError).domain == "FIRFirestoreErrorDomain" {
+            return "\(step)に失敗しました: \(underlying.localizedDescription)"
+        }
+        return underlying.localizedDescription
+    }
 }
