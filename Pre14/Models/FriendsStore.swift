@@ -80,17 +80,29 @@ final class FriendsStore: ObservableObject {
 
     // MARK: 招待を受けたあと
 
+    /// どの段階で失敗したかが分かるよう、権限エラーなどに段階名を付ける（招待の期限切れなどは、そのまま出す）。
+    nonisolated private static func step(_ name: String, _ error: Error) -> Error {
+        if error is InviteError { return error }
+        return StepError(step: name, underlying: error)
+    }
+
+    private struct StepError: LocalizedError {
+        let step: String
+        let underlying: Error
+        var errorDescription: String? { "\(step)ところで失敗: \(underlying.localizedDescription)" }
+    }
+
     /// 招待を受けて、アルバムを作り（または取得して）友達に加える。成功すると、友達のIDを返す。
     func acceptInvite(token: String, myUID: String, completion: @escaping (Result<String, Error>) -> Void) {
         InviteRepository.accept(token: token) { result in
             switch result {
             case .failure(let error):
-                completion(.failure(error))
+                completion(.failure(Self.step("招待を使う", error)))
             case .success(let inviterUID):
                 FirestoreRepository.createOrGetAlbum(for: myUID, and: inviterUID, metAt: Date()) { albumResult in
                     switch albumResult {
                     case .failure(let error):
-                        completion(.failure(error))
+                        completion(.failure(Self.step("アルバムを作る", error)))
                     case .success(let albumID):
                         FirestoreRepository.fetchUserProfile(uid: inviterUID) { profileResult in
                             Task { @MainActor in
