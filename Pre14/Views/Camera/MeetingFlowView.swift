@@ -24,12 +24,14 @@ struct MeetingFlowView: View {
         switch step {
         case .camera:
             MeetCameraView(
+                showsFrame: true,
                 onCaptured: { step = .confirm($0) },
                 onClose: { dismiss() }
             )
         case .confirm(let image):
             PhotoConfirmView(
                 image: image,
+                showsFrame: true,
                 onRetake: { step = .camera },
                 onDone: { step = .greeting($0) }
             )
@@ -48,6 +50,8 @@ struct MeetingFlowView: View {
 struct MeetCameraView: View {
     /// 上に出す案内。友達追加では「はじめまして」、写真を足すときやアイコンでは別の文にする。
     var caption = "2人で写って、はじめましての1枚を撮ろう"
+    /// true なら、撮影枠に「はじめまして」の枠（CameraFrame）を重ねる。写真への焼き込みは、確認画面で「完了」を押したときに行う。
+    var showsFrame = false
     let onCaptured: (UIImage) -> Void
     let onClose: () -> Void
     @StateObject private var camera = CameraModel()
@@ -112,6 +116,7 @@ struct MeetCameraView: View {
                 CameraPreview(session: camera.session)
             }
         }
+        .overlay { if showsFrame { CameraFrameOverlay() } }
         .aspectRatio(1, contentMode: .fit)
         .clipped()
     }
@@ -149,12 +154,15 @@ struct MeetCameraView: View {
 // MARK: - 12 写真の確認（回転）
 
 struct PhotoConfirmView: View {
+    let showsFrame: Bool
     let onRetake: () -> Void
     let onDone: (UIImage) -> Void
     @State private var image: UIImage
 
-    init(image: UIImage, onRetake: @escaping () -> Void, onDone: @escaping (UIImage) -> Void) {
+    /// showsFrame が true のときは、枠を重ねて見せる。回転しても枠は回らず、「完了」で写真に焼き込む。
+    init(image: UIImage, showsFrame: Bool = false, onRetake: @escaping () -> Void, onDone: @escaping (UIImage) -> Void) {
         _image = State(initialValue: image)
+        self.showsFrame = showsFrame
         self.onRetake = onRetake
         self.onDone = onDone
     }
@@ -189,6 +197,7 @@ struct PhotoConfirmView: View {
                     .resizable()
                     .scaledToFit()
                     .frame(maxWidth: .infinity)
+                    .overlay { if showsFrame { CameraFrameOverlay() } }
                 Text("向きがちがうときは「回転」で直せます")
                     .font(.system(size: 12))
                     .foregroundStyle(Color.appText)
@@ -197,7 +206,7 @@ struct PhotoConfirmView: View {
 
                 HStack(spacing: 12) {
                     GlassPillButton(title: "やり直す", action: onRetake)
-                    PrimaryButton(title: "完了") { onDone(image) }
+                    PrimaryButton(title: "完了") { onDone(showsFrame ? image.withCameraFrame() : image) }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
@@ -406,5 +415,41 @@ struct PhotoSourceSheet: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 20)
+    }
+}
+
+// MARK: - 「はじめまして」の枠
+
+/// 撮影枠に重ねる「はじめまして」の枠（Figma: camera frame、1:1）。
+/// 画像は Assets.xcassets の CameraFrame（透過PNG）。まだ入っていなければ、何も重ねない。
+enum CameraFrame {
+    static let assetName = "CameraFrame"
+    static var image: UIImage? { UIImage(named: assetName) }
+}
+
+struct CameraFrameOverlay: View {
+    var body: some View {
+        if CameraFrame.image != nil {
+            Image(CameraFrame.assetName)
+                .resizable()
+                .scaledToFit()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+    }
+}
+
+extension UIImage {
+    /// 正方形の写真に、「はじめまして」の枠を重ねた画像を返す。枠の画像が無ければ、そのまま返す。
+    func withCameraFrame() -> UIImage {
+        guard let frame = CameraFrame.image else { return self }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let side = min(size.width, size.height)
+        let canvas = CGSize(width: side, height: side)
+        return UIGraphicsImageRenderer(size: canvas, format: format).image { _ in
+            draw(in: CGRect(origin: .zero, size: canvas))
+            frame.draw(in: CGRect(origin: .zero, size: canvas))
+        }
     }
 }
