@@ -49,7 +49,7 @@ struct MyView: View {
                 .padding(.horizontal, 16)
                 .frame(height: 34)
                 .glassBackground(Capsule())
-            GlassCircleButton(systemName: "square.and.arrow.up") { startInvite() }
+            IconButton(systemName: "square.and.arrow.up", label: "友達を招待") { startInvite() }
         }
     }
 
@@ -71,21 +71,21 @@ struct MyView: View {
     // MARK: AirDropで友達を招待
 
     private var inviteSection: some View {
-        VStack(spacing: 8) {
-            GlassPillButton(title: isPreparingInvite ? "招待を準備中…" : "AirDropで友達を招待") { startInvite() }
+        VStack(spacing: Spacing.s8) {
+            AppButton(title: isPreparingInvite ? "招待を準備中…" : "友達を招待", style: .glass) { startInvite() }
                 .disabled(isPreparingInvite)
-            Text("近くの友達に、招待リンクをAirDropで送ります。友達がリンクを開くと、2人のアルバムができます")
-                .font(.system(size: 12))
-                .foregroundStyle(Color.appTextSub)
+            Text("近くの友達にはAirDropで、離れた友達にはメッセージなどで、招待リンクを送れます。友達がリンクを開くと、2人のアルバムができます")
+                .textStyle(.caption)
+                .foregroundStyle(Color.textSub)
                 .multilineTextAlignment(.center)
             if let inviteError {
                 Text(inviteError)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color.appDanger)
+                    .textStyle(.caption)
+                    .foregroundStyle(Color.danger)
                     .multilineTextAlignment(.center)
             }
         }
-        .padding(.top, 8)
+        .padding(.top, Spacing.s8)
     }
 
     /// 招待を作って、共有シート（AirDropを選べる）を出す。
@@ -103,7 +103,7 @@ struct MyView: View {
                     switch created {
                     case .success(let token):
                         if let url = InviteRepository.url(for: token) {
-                            shareItem = ShareItem(items: [url])
+                            shareItem = ShareItem(items: [InviteShareSource(url: url)])
                             finishInvite(error: nil)
                         } else {
                             finishInvite(error: "招待リンクを作れませんでした")
