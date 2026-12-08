@@ -20,6 +20,8 @@ struct HomeView: View {
     /// ＋を押した友達（写真を足す先）。
     @State private var addTargetID: String?
     @State private var showAddPhoto = false
+    /// 撮った写真。ひと言を書いて送るまで、ここに持っておく。
+    @State private var pendingImage: UIImage?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -57,11 +59,19 @@ struct HomeView: View {
         .sheet(isPresented: $showMy) {
             MyView()
         }
-        .photoSourceFlow(isPresented: $showAddPhoto, title: "写真を追加", cameraCaption: "2人で写って、思い出を1枚残そう") { image in
-            guard let id = addTargetID else { return }
-            friends.addPhoto(image, to: id, myUID: store.uid)
-            addTargetID = nil
-            path = [.album(id)]   // 足した写真が見えるように、そのアルバムを開く
+        .photoSourceFlow(isPresented: $showAddPhoto, title: "いいところを見つけた！", cameraCaption: "友達のいいところを撮ろう") { image in
+            pendingImage = image
+        }
+        .sheet(isPresented: Binding(get: { pendingImage != nil }, set: { if !$0 { pendingImage = nil } })) {
+            if let image = pendingImage, let id = addTargetID {
+                GoodPointComposerView(friendName: friends.friend(id: id)?.name ?? "友達", image: image) { caption in
+                    friends.addPhoto(image, caption: caption, to: id, myUID: store.uid)
+                    addTargetID = nil
+                    path = [.album(id)]   // 送った写真が見えるように、その友達の一覧を開く
+                }
+                .presentationDetents([.height(420)])
+                .appSheetStyle()
+            }
         }
         .task { reload() }
         .onChange(of: scenePhase) { _, phase in
@@ -97,7 +107,7 @@ struct HomeView: View {
                 Text("クリオネ")
                     .font(.system(size: 34, weight: .bold))
                     .foregroundStyle(Color.appText)
-                Text("友達 \(friends.friends.count)人")
+                Text("友達 \(friends.friends.count)人・いいところ \(friends.friends.reduce(0) { $0 + $1.photos.count })こ")
                     .font(.system(size: 13))
                     .foregroundStyle(Color.appTextSub)
             }

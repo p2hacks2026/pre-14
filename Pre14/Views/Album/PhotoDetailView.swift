@@ -137,6 +137,14 @@ struct PhotoDetailView: View {
 
     private func comments(_ photo: AlbumPhoto, friend: Friend) -> some View {
         VStack(spacing: 10) {
+            if let caption = photo.caption {
+                PhotoCommentCard(
+                    name: photo.foundByMe ? "あなたが見つけた、\(friend.name)のいいところ" : "\(friend.name)が見つけた、あなたのいいところ",
+                    initial: photo.foundByMe ? "" : friend.initial,
+                    colors: photo.foundByMe ? (0xFF9B8E, 0xE9E4DA) : (friend.colors.from, 0xE9E4DA),
+                    text: caption
+                )
+            }
             if let text = photo.friendComment {
                 PhotoCommentCard(name: "\(friend.name) のひと言", initial: friend.initial, colors: (friend.colors.from, 0xE9E4DA), text: text)
             }
@@ -229,6 +237,48 @@ struct CommentComposerView: View {
 
             PrimaryButton(title: "送る", isEnabled: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                 onSend(text)
+                dismiss()
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20)
+        .onAppear { focused = true }
+    }
+}
+
+/// いいところを見つけたときの、ひと言を書くシート。写真を撮ったあとに出して、「送る」で友達へ送る。
+struct GoodPointComposerView: View {
+    let friendName: String
+    let image: UIImage
+    let onSend: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Text("\(friendName)のいいところ")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(Color.appText)
+                .padding(.top, 20)
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 96, height: 96)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+            TextField("どんなところがいいと思った？", text: $text, axis: .vertical)
+                .focused($focused)
+                .font(.system(size: 15))
+                .foregroundStyle(Color.appText)
+                .tint(Color.appAccent)
+                .lineLimit(1...3)
+                .padding(12)
+                .glassBackground(RoundedRectangle(cornerRadius: 16))
+                .onChange(of: text) { _, value in
+                    if value.count > 40 { text = String(value.prefix(40)) }
+                }
+            PrimaryButton(title: "送る", isEnabled: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                onSend(text.trimmingCharacters(in: .whitespacesAndNewlines))
                 dismiss()
             }
             Spacer(minLength: 0)

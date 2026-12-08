@@ -24,6 +24,10 @@ struct FriendProfileView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         header(friend)
                         InfoCard(rows: [
+                            ("見つけた", "\(friend.foundPhotos.count)！"),
+                            ("見つけられた", "\(friend.foundByFriendPhotos.count)！"),
+                        ])
+                        InfoCard(rows: [
                             ("最終更新", Self.dateFormat.string(from: friend.lastUpdatedAt)),
                             ("所在地", friend.location),
                             ("星座", friend.zodiacSign),

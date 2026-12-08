@@ -21,6 +21,10 @@ struct AlbumPhoto: Identifiable, Equatable {
     var milestone: String?
     var friendComment: String?
     var myComment: String?
+    /// 「いいところ」のひと言（写真に付けて送ったもの）。
+    var caption: String?
+    /// true なら自分が見つけた（相手のいいところ）。false なら相手が見つけてくれた（自分のいいところ）。
+    var foundByMe = true
 
     static func == (lhs: AlbumPhoto, rhs: AlbumPhoto) -> Bool {
         lhs.id == rhs.id && lhs.myComment == rhs.myComment && lhs.friendComment == rhs.friendComment
@@ -51,7 +55,12 @@ struct Friend: Identifiable, Equatable {
         max(0, Calendar.current.dateComponents([.day], from: metAt, to: Date()).day ?? 0)
     }
 
-    var subtitle: String { "出会って\(daysSinceMet)日・写真\(photos.count)枚" }
+    /// 自分が見つけた、この友達のいいところ。
+    var foundPhotos: [AlbumPhoto] { photos.filter { $0.foundByMe } }
+    /// この友達が見つけてくれた、自分のいいところ。
+    var foundByFriendPhotos: [AlbumPhoto] { photos.filter { !$0.foundByMe } }
+
+    var subtitle: String { "見つけた \(foundPhotos.count)！・見つけられた \(foundByFriendPhotos.count)！" }
 
     /// アルバム上部のグリッドに出す写真（先頭が大きいカード、続く4枚が小さいカード）。
     var heroPhoto: AlbumPhoto? { photos.first }
@@ -115,6 +124,9 @@ extension Friend {
                 if index == 0 {
                     photo.friendComment = "はじめまして!! よろしくね"
                 }
+                let captions = ["笑うと目がなくなるところ", "誰にでも話しかけられるところ", "さりげなく荷物を持ってくれるところ"]
+                photo.caption = captions[index % captions.count]
+                photo.foundByMe = index % 3 != 1
                 return photo
             }
         }

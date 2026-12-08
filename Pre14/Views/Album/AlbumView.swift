@@ -14,6 +14,9 @@ struct AlbumView: View {
     @EnvironmentObject private var friends: FriendsStore
     @EnvironmentObject private var store: ProfileStore
     @State private var showAddPhoto = false
+    @State private var pendingImage: UIImage?
+    /// true なら「見つけた」（自分が撮った）、false なら「見つけられた」（相手が撮ってくれた）。
+    @State private var showFound = true
 
     private static let dateFormat: DateFormatter = {
         let formatter = DateFormatter()
@@ -29,12 +32,15 @@ struct AlbumView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         header(friend)
-                        if friend.photos.isEmpty {
+                        segment(friend)
+                        let shown = showFound ? friend.foundPhotos : friend.foundByFriendPhotos
+                        if shown.isEmpty {
                             emptyState
                         } else {
-                            topGrid(friend)
-                            ForEach(friend.milestoneSections) { section in
-                                milestone(section.label, date: section.date, photos: section.photos)
+                            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                                ForEach(shown) { photo in
+                                    goodPoint(photo, friendID: friend.id)
+                                }
                             }
                         }
                     }
@@ -48,8 +54,18 @@ struct AlbumView: View {
         .toolbar(.hidden, for: .navigationBar)
         // 開くたびに、相手が足した写真も読み込む（ホームに戻らなくても、並ぶようにする）
         .task { friends.loadPhotos(albumID: friendID) }
-        .photoSourceFlow(isPresented: $showAddPhoto, title: "写真を追加", cameraCaption: "2人で写って、思い出を1枚残そう") { image in
-            friends.addPhoto(image, to: friendID, myUID: store.uid)
+        .photoSourceFlow(isPresented: $showAddPhoto, title: "いいところを見つけた！", cameraCaption: "友達のいいところを撮ろう") { image in
+            pendingImage = image
+        }
+        .sheet(isPresented: Binding(get: { pendingImage != nil }, set: { if !$0 { pendingImage = nil } })) {
+            if let image = pendingImage {
+                GoodPointComposerView(friendName: friends.friend(id: friendID)?.name ?? "友達", image: image) { caption in
+                    friends.addPhoto(image, caption: caption, to: friendID, myUID: store.uid)
+                    showFound = true
+                }
+                .presentationDetents([.height(420)])
+                .appSheetStyle()
+            }
         }
     }
 
@@ -83,8 +99,43 @@ struct AlbumView: View {
         }
     }
 
+    private func segment(_ friend: Friend) -> some View {
+        HStack(spacing: 2) {
+            ForEach([true, false], id: \.self) { found in
+                let count = found ? friend.foundPhotos.count : friend.foundByFriendPhotos.count
+                Button { showFound = found } label: {
+                    Text("\(found ? "見つけた" : "見つけられた") \(count)！")
+                        .font(.system(size: 13, weight: showFound == found ? .bold : .medium))
+                        .foregroundStyle(showFound == found ? Color.appBase : Color.appText)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(showFound == found ? Color.appText : Color.clear, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .glassBackground(Capsule())
+    }
+
+    /// 写真1枚とひと言のカード。
+    private func goodPoint(_ photo: AlbumPhoto, friendID: String) -> some View {
+        Button { path.append(.photo(friendID, photo.id)) } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                PhotoThumb(photo: photo, cornerRadius: 16)
+                    .aspectRatio(1, contentMode: .fit)
+                Text(photo.caption ?? " ")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.appText)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
     private var emptyState: some View {
-        Text("まだ写真がありません")
+        Text(showFound ? "まだ見つけていません。＋でいいところを撮ろう" : "まだ見つけられていません")
             .font(.system(size: 15))
             .foregroundStyle(Color.appTextSub)
             .frame(maxWidth: .infinity, minHeight: 200)

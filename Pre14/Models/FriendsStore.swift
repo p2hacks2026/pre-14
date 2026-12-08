@@ -11,6 +11,8 @@ final class FriendsStore: ObservableObject {
     private let hiddenKey = "hiddenAlbumIDs"
     private let hiddenPhotosKey = "hiddenPhotoIDs"
     private let defaults: UserDefaults
+    /// 自分のUID（読み込み時に覚える。写真が「自分が見つけた」か「相手が見つけた」かの判定に使う）。
+    private var myUID: String?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -23,6 +25,7 @@ final class FriendsStore: ObservableObject {
 
     /// 自分が入っているアルバムを読み込み、相手のプロフィールを取って友達にする。
     func reload(myUID: String) {
+        self.myUID = myUID
         FirestoreRepository.fetchAlbums(for: myUID) { [weak self] result in
             switch result {
             case .failure(let error):
@@ -96,7 +99,9 @@ final class FriendsStore: ObservableObject {
         let item = AlbumPhoto(
             id: photo.id, colors: friend.colors, image: image, takenAt: photo.capturedAt,
             isFirstMeeting: photo.isFirstMeeting,
-            milestone: photo.isFirstMeeting ? nil : friend.milestoneLabel(at: photo.capturedAt)
+            milestone: photo.isFirstMeeting ? nil : friend.milestoneLabel(at: photo.capturedAt),
+            caption: photo.caption,
+            foundByMe: photo.postedByUID == myUID
         )
         var photos = friends[f].photos + [item]
         photos.sort { lhs, rhs in
@@ -120,7 +125,8 @@ final class FriendsStore: ObservableObject {
         friends[f].photos[p] = AlbumPhoto(
             id: newID, colors: old.colors, image: old.image, takenAt: old.takenAt,
             isFirstMeeting: old.isFirstMeeting, milestone: old.milestone,
-            friendComment: old.friendComment, myComment: old.myComment
+            friendComment: old.friendComment, myComment: old.myComment,
+            caption: old.caption, foundByMe: old.foundByMe
         )
     }
 
@@ -192,14 +198,16 @@ final class FriendsStore: ObservableObject {
         let photo = AlbumPhoto(
             id: UUID().uuidString.lowercased(),
             colors: friends[index].colors, image: image, takenAt: now,
-            isFirstMeeting: friends[index].photos.isEmpty, myComment: greeting
+            isFirstMeeting: friends[index].photos.isEmpty, myComment: greeting,
+            caption: greeting, foundByMe: true
         )
         friends[index].photos.insert(photo, at: 0)
         friends[index].lastUpdatedAt = now
         if photo.isFirstMeeting { friends[index].metAt = now }   // 出会った日は、はじめましての1枚を撮った日
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
-        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now)], to: friendID, postedByUID: myUID) { result in
+        let input = PhotoUploadInput(jpegData: jpeg, capturedAt: now, subjectUID: friends[index].uid, caption: greeting)
+        FirestoreRepository.postPhotos([input], to: friendID, postedByUID: myUID) { result in
             switch result {
             case .failure(let error):
                 print("写真の投稿に失敗: \(error)")
@@ -213,8 +221,8 @@ final class FriendsStore: ObservableObject {
         }
     }
 
-    /// 写真を足す（Figma 15〜18 の流れの最後）。撮った順に後ろへ足す（先頭は「はじめましての1枚」のまま）。
-    func addPhoto(_ image: UIImage, to friendID: String, myUID: String?) {
+    /// 友達のいいところを1つ送る（写真 + ひと言）。撮った順に後ろへ足す（先頭は「はじめましての1枚」のまま）。
+    func addPhoto(_ image: UIImage, caption: String = "", to friendID: String, myUID: String?) {
         guard let index = friends.firstIndex(where: { $0.id == friendID }) else { return }
         let now = Date()
         let friend = friends[index]
@@ -222,13 +230,15 @@ final class FriendsStore: ObservableObject {
             id: UUID().uuidString.lowercased(),
             colors: friend.colors, image: image, takenAt: now,
             isFirstMeeting: friend.photos.isEmpty,
-            milestone: friend.milestoneLabel(at: now)
+            milestone: friend.milestoneLabel(at: now),
+            caption: caption.isEmpty ? nil : caption, foundByMe: true
         )
         friends[index].photos.append(photo)
         friends[index].lastUpdatedAt = now
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
-        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now)], to: friendID, postedByUID: myUID) { result in
+        let input = PhotoUploadInput(jpegData: jpeg, capturedAt: now, subjectUID: friend.uid, caption: caption)
+        FirestoreRepository.postPhotos([input], to: friendID, postedByUID: myUID) { result in
             switch result {
             case .failure(let error):
                 print("写真の投稿に失敗: \(error)")

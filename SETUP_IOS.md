@@ -97,3 +97,10 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 2. Firebaseコンソールの同じプロジェクトに、そのIDでiOSアプリを追加し、`GoogleService-Info.plist` をダウンロードして `Pre14/App/` に置く。
 3. Google CloudのAPIキーの「アプリケーションの制限」に、そのIDを追加する。
 4. Xcodeを開き直し、Signing & Capabilities で Bundle Identifier が自分用の値になっていることを確認して実機で実行する。
+
+## いいところ発見（新コンセプト）
+
+- 友達のいいところを見つけたら、写真を撮ってひと言を添えて送る。ホーム／アルバムの「＋」→ 撮影 → ひと言 → 送る。
+- `albums/{id}/photos/{photoID}` に `subjectUID`（写っている人 = 見つけられた人）と `caption`（ひと言）を足した。どちらも無い古い写真は、`caption` なしで表示する。
+- 「見つけた」は自分が投稿した写真、「見つけられた」は相手が投稿した写真（2人のアルバムなので、投稿者で分けられる）。数は一覧とプロフィールに「◯！」で出す。
+- Firestore のルールは変更なし（`photos` は `albumMember` なら書ける）。`subjectUID` がアルバムの2人のどちらかであることは、アプリ側（`PhotoRepository`）で確認している。

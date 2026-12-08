@@ -113,13 +113,21 @@ enum PhotoRepository {
                     let photoReference = albumReference
                         .collection("photos")
                         .document(photo.id)
-                    transaction.setData([
+                    var fields: [String: Any] = [
                         "imagePath": photo.imagePath,
                         "capturedAt": Timestamp(date: photo.input.capturedAt),
                         "postedAt": FieldValue.serverTimestamp(),
                         "postedByUID": postedByUID,
                         "isFirstMeeting": photo.id == firstPhotoID
-                    ], forDocument: photoReference)
+                    ]
+                    // いいところ発見: 写っている人（相手）とひと言。相手はアルバムの2人のどちらか
+                    if let subjectUID = photo.input.subjectUID, memberUIDs.contains(subjectUID) {
+                        fields["subjectUID"] = subjectUID
+                    }
+                    if let caption = photo.input.caption, !caption.isEmpty {
+                        fields["caption"] = caption
+                    }
+                    transaction.setData(fields, forDocument: photoReference)
                 }
 
                 return firstPhotoID
