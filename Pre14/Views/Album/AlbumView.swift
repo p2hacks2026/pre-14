@@ -5,6 +5,7 @@ enum Route: Hashable {
     case album(String)                  // 友達ID（= アルバムID）
     case photo(String, String)          // 友達ID, 写真ID
     case friendProfile(String)          // 友達ID
+    case goodPoints(Bool)               // true=見つけた / false=見つけられた
 }
 
 /// 03 2人のアルバム（Figma「04 2人のアルバム」）。
@@ -218,5 +219,112 @@ struct AlbumView: View {
             // 画面の右端まで流す（左右の余白20を、スクロールの外にはみ出させる）
             .padding(.trailing, -20)
         }
+    }
+}
+
+/// 見つけた／見つけられた（Figma「02 見つけた」「02b 見つけられた」）。全員分の写真を、ひと言のチップ付きで混ぜて並べる。
+struct GoodPointsListView: View {
+    @State var found: Bool
+    @Binding var path: [Route]
+    @EnvironmentObject private var friends: FriendsStore
+
+    init(initialFound: Bool, path: Binding<[Route]>) {
+        _found = State(initialValue: initialFound)
+        _path = path
+    }
+
+    private struct Entry: Identifiable {
+        let friend: Friend
+        let photo: AlbumPhoto
+        var id: String { friend.id + "/" + photo.id }
+    }
+
+    private func entries(found: Bool) -> [Entry] {
+        friends.friends
+            .flatMap { friend in (found ? friend.foundPhotos : friend.foundByFriendPhotos).map { Entry(friend: friend, photo: $0) } }
+            .sorted { $0.photo.takenAt > $1.photo.takenAt }
+    }
+
+    var body: some View {
+        let shown = entries(found: found)
+        ZStack {
+            ScreenBackground(glows: GlowPreset.home)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(found ? "見つけた" : "見つけられた")
+                            .font(.system(size: 28, weight: .bold))
+                            .foregroundStyle(Color.appText)
+                        Text("\(shown.count)枚・友達\(Set(shown.map(\.friend.id)).count)人")
+                            .font(.system(size: 12))
+                            .foregroundStyle(Color.appTextSub)
+                    }
+                    segment
+                    if shown.isEmpty {
+                        Text(found ? "まだ見つけていません。ホームの＋から、友達のいいところを撮ろう" : "まだ見つけられていません")
+                            .font(.system(size: 14))
+                            .foregroundStyle(Color.appTextSub)
+                            .frame(maxWidth: .infinity, minHeight: 160)
+                    } else {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                            ForEach(shown) { entry in
+                                tile(entry)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 64)
+                .padding(.bottom, 24)
+            }
+            .overlay(alignment: .top) {
+                HStack { BackButton(); Spacer() }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var segment: some View {
+        HStack(spacing: 2) {
+            ForEach([true, false], id: \.self) { option in
+                Button { found = option } label: {
+                    Text(option ? "見つけた" : "見つけられた")
+                        .font(.system(size: 13, weight: found == option ? .bold : .medium))
+                        .foregroundStyle(found == option ? Color.appText : Color.appTextSub)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(found == option ? Color.appGlassStrong : Color.clear, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .glassBackground(Capsule())
+    }
+
+    private func tile(_ entry: Entry) -> some View {
+        Button { path.append(.photo(entry.friend.id, entry.photo.id)) } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                PhotoThumb(photo: entry.photo, cornerRadius: 12)
+                    .overlay(alignment: .bottomLeading) {
+                        if let caption = entry.photo.caption {
+                            Text(caption)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(Color.appText)
+                                .lineLimit(1)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.appBase.opacity(0.65), in: Capsule())
+                                .padding(6)
+                        }
+                    }
+                Text(entry.friend.name)
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.appTextSub)
+            }
+        }
+        .buttonStyle(.plain)
     }
 }

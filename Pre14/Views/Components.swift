@@ -324,3 +324,78 @@ extension UINavigationController: UIGestureRecognizerDelegate {
         viewControllers.count > 1
     }
 }
+
+// MARK: - いいところのバブル（プロフィール／My）
+
+/// バブル1つ。`word` がいいところ、`name` が見つけた人（または見つけられた人）。
+struct Bubble: Identifiable {
+    let word: String
+    let name: String
+    var id: String { word }
+
+    /// ひと言ごとにまとめ、多い順に並べる（同数は、先に出てきた順）。
+    static func make(from photos: [AlbumPhoto], nameFor: (AlbumPhoto) -> String) -> [Bubble] {
+        var order: [String] = []
+        var counts: [String: Int] = [:]
+        var names: [String: String] = [:]
+        for photo in photos {
+            guard let word = photo.caption, !word.isEmpty else { continue }
+            if counts[word] == nil { order.append(word); names[word] = nameFor(photo) }
+            counts[word, default: 0] += 1
+        }
+        return order.enumerated()
+            .sorted { (counts[$0.element] ?? 0, -$0.offset) > (counts[$1.element] ?? 0, -$1.offset) }
+            .map { Bubble(word: $0.element, name: names[$0.element] ?? "") }
+    }
+}
+
+/// 丸いバブルを散らして並べる。決まった位置に、大きいものから順に置く（Figma「03 My」「08 友達のプロフィール」）。
+struct BubbleCloud: View {
+    let bubbles: [Bubble]
+    /// 真ん中に置くもの（Myでは自分のアイコン）。nil なら、真ん中にもバブルを置く。
+    var center: AnyView?
+
+    /// (x, y, 直径)。320×290の中での位置。
+    private static let slots: [(CGFloat, CGFloat, CGFloat)] = [
+        (80, 110, 124), (240, 68, 104), (322, 140, 66), (290, 225, 104),
+        (172, 235, 84), (72, 230, 86), (125, 28, 56), (180, 150, 80),
+    ]
+    private static let canvas = CGSize(width: 360, height: 290)
+
+    var body: some View {
+        let slots = center == nil ? Self.slots : Array(Self.slots.prefix(7))
+        GeometryReader { geometry in
+            let scale = min(1, geometry.size.width / Self.canvas.width)
+            ZStack(alignment: .topLeading) {
+                ForEach(Array(bubbles.prefix(slots.count).enumerated()), id: \.element.id) { index, bubble in
+                    let slot = slots[index]
+                    bubbleView(bubble, diameter: slot.2)
+                        .scaleEffect(scale)
+                        .position(x: slot.0 * scale, y: slot.1 * scale)
+                }
+                if let center {
+                    center.scaleEffect(scale).position(x: 180 * scale, y: 150 * scale)
+                }
+            }
+        }
+        .frame(height: Self.canvas.height)
+    }
+
+    private func bubbleView(_ bubble: Bubble, diameter: CGFloat) -> some View {
+        VStack(spacing: 1) {
+            Text(bubble.word)
+                .font(.system(size: max(12, diameter * 0.17), weight: .semibold))
+                .foregroundStyle(Color.appText)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+                .multilineTextAlignment(.center)
+            Text(bubble.name)
+                .font(.system(size: 9))
+                .foregroundStyle(Color.appTextSub)
+        }
+        .padding(8)
+        .frame(width: diameter, height: diameter)
+        .background(Color.appDeep.opacity(0.7), in: Circle())
+        .overlay(Circle().strokeBorder(Color.appGlassStroke, lineWidth: 1))
+    }
+}

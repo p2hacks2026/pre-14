@@ -266,7 +266,7 @@ struct GoodPointComposerView: View {
                 .scaledToFill()
                 .frame(width: 96, height: 96)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
-            TextField("どんなところがいいと思った？", text: $text, axis: .vertical)
+            TextField("いいところを一言で（例：やさしい）", text: $text, axis: .vertical)
                 .focused($focused)
                 .font(.system(size: 15))
                 .foregroundStyle(Color.appText)
@@ -275,7 +275,7 @@ struct GoodPointComposerView: View {
                 .padding(12)
                 .glassBackground(RoundedRectangle(cornerRadius: 16))
                 .onChange(of: text) { _, value in
-                    if value.count > 40 { text = String(value.prefix(40)) }
+                    if value.count > 12 { text = String(value.prefix(12)) }
                 }
             PrimaryButton(title: "送る", isEnabled: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                 onSend(text.trimmingCharacters(in: .whitespacesAndNewlines))

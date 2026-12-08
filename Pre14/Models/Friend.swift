@@ -124,7 +124,7 @@ extension Friend {
                 if index == 0 {
                     photo.friendComment = "はじめまして!! よろしくね"
                 }
-                let captions = ["笑うと目がなくなるところ", "誰にでも話しかけられるところ", "さりげなく荷物を持ってくれるところ"]
+                let captions = ["やさしい", "おもしろい", "オシャレ", "聞き上手", "笑顔", "話しやすい"]
                 photo.caption = captions[index % captions.count]
                 photo.foundByMe = index % 3 != 1
                 return photo

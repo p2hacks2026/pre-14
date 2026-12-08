@@ -23,10 +23,7 @@ struct FriendProfileView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         header(friend)
-                        InfoCard(rows: [
-                            ("見つけた", "\(friend.foundPhotos.count)！"),
-                            ("見つけられた", "\(friend.foundByFriendPhotos.count)！"),
-                        ])
+                        bubbleCard(friend)
                         InfoCard(rows: [
                             ("最終更新", Self.dateFormat.string(from: friend.lastUpdatedAt)),
                             ("所在地", friend.location),
@@ -64,6 +61,34 @@ struct FriendProfileView: View {
             Button("キャンセル", role: .cancel) {}
         } message: {
             Text("\(friends.friend(id: friendID)?.name ?? "友達")とのアルバムと写真が、すべて削除されます。元には戻せません。")
+        }
+    }
+
+    /// この友達のいいところ（あなたが見つけたもの）。
+    private func bubbleCard(_ friend: Friend) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("\(friend.name)のいいところ")
+                Spacer()
+                Text("\(friend.foundPhotos.count)こ見つけました")
+            }
+            .font(.system(size: 11))
+            .foregroundStyle(Color.appTextSub)
+            .padding(.horizontal, 4)
+
+            Group {
+                if friend.foundPhotos.isEmpty {
+                    Text("まだ見つけていません。ホームの＋から、いいところを撮ろう")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color.appTextSub)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, minHeight: 120)
+                } else {
+                    BubbleCloud(bubbles: Bubble.make(from: friend.foundPhotos) { _ in "あなた" })
+                }
+            }
+            .padding(10)
+            .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
         }
     }
 

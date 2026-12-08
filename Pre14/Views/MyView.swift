@@ -3,6 +3,7 @@ import SwiftUI
 /// 02 My（プロフィール）。Figma「03 My」からQRは除き、AirDropで友達を招待するボタンにしてある。
 struct MyView: View {
     @EnvironmentObject private var store: ProfileStore
+    @EnvironmentObject private var friends: FriendsStore
     @Environment(\.dismiss) private var dismiss
     @State private var isEditing = false
     @State private var shareItem: ShareItem?
@@ -17,6 +18,7 @@ struct MyView: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 topBar
+                bubbles(profile)
                 header(profile)
                 InfoCard(rows: [
                     ("所在地", profile.location),
@@ -53,19 +55,40 @@ struct MyView: View {
         }
     }
 
-    private func header(_ profile: MyProfile) -> some View {
-        HStack(spacing: 16) {
-            AvatarView(initial: profile.initial, colors: (0xFF9B8E, 0xE9E4DA), size: 80, image: store.icon)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(profile.name)
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(Color.appText)
-                Text("@\(profile.publicID)")
-                    .font(.system(size: 15))
+    /// 友達が見つけてくれた、自分のいいところ（Figma「03 My」）。
+    private func bubbles(_ profile: MyProfile) -> some View {
+        let received = friends.friends.flatMap { friend in friend.foundByFriendPhotos.map { (friend: friend, photo: $0) } }
+        let items = Bubble.make(from: received.map { $0.photo }) { photo in
+            received.first { $0.photo.id == photo.id }?.friend.name ?? ""
+        }
+        return VStack(spacing: 6) {
+            if items.isEmpty {
+                AvatarView(initial: profile.initial, colors: (0xFF9B8E, 0xE9E4DA), size: 80, image: store.icon)
+                Text("友達がいいところを見つけてくれると、ここに集まります")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.appTextSub)
+            } else {
+                BubbleCloud(bubbles: items, center: AnyView(
+                    AvatarView(initial: profile.initial, colors: (0xFF9B8E, 0xE9E4DA), size: 80, image: store.icon)
+                ))
+                Text("\(Set(received.map { $0.friend.id }).count)人の友達が いいところを見つけてくれました")
+                    .font(.system(size: 12))
                     .foregroundStyle(Color.appTextSub)
             }
         }
-        .padding(.top, 8)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func header(_ profile: MyProfile) -> some View {
+        VStack(spacing: 2) {
+            Text(profile.name)
+                .font(.system(size: 28, weight: .bold))
+                .foregroundStyle(Color.appText)
+            Text("@\(profile.publicID)")
+                .font(.system(size: 15))
+                .foregroundStyle(Color.appTextSub)
+        }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: AirDropで友達を招待
@@ -123,5 +146,5 @@ struct MyView: View {
 }
 
 #Preview {
-    MyView().environmentObject(ProfileStore.preview)
+    MyView().environmentObject(ProfileStore.preview).environmentObject(FriendsStore.preview)
 }
