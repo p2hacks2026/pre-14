@@ -178,6 +178,8 @@ struct PhotoComment: Identifiable {
 struct PhotoUploadInput {
     let jpegData: Data
     let capturedAt: Date
+    /// 端末内で付けた写真のID。指定すると、Firestore／StorageのIDにもそのまま使う（投稿の前後でIDが変わらない）。
+    var id: String? = nil
 }
 
 struct PhotoSubmissionReceipt {

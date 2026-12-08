@@ -52,11 +52,11 @@ struct PhotoDetailView: View {
             .presentationDetents([.height(320)])
             .appSheetStyle()
         }
-        .alert("この写真を削除しますか？", isPresented: $showDeleteConfirm) {
+        .alert("この写真を、この端末から消しますか？", isPresented: $showDeleteConfirm) {
             Button("削除", role: .destructive) { deleteCurrent() }
             Button("キャンセル", role: .cancel) {}
         } message: {
-            Text("この写真と、そのコメントが削除されます。元には戻せません。")
+            Text("この端末から、この写真を消します。相手の端末とサーバーには残ります。")
         }
     }
 

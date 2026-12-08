@@ -11,6 +11,7 @@ final class FriendsStore: ObservableObject {
     private let hiddenKey = "hiddenAlbumIDs"
     private let hiddenPhotosKey = "hiddenPhotoIDs"
     private let defaults: UserDefaults
+    private var lastLoaded: [String: Date] = [:]
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -58,7 +59,10 @@ final class FriendsStore: ObservableObject {
     /// アルバムの写真をFirestoreとStorageから読み、端末にまだ無いものを足す（相手が撮った写真や、再起動後の自分の写真）。
     /// `AppConfig.photoUploadEnabled` が false の間は、Storageを使わないので何もしない。
     func loadPhotos(albumID: String) {
-        guard AppConfig.photoUploadEnabled else { return }
+        // サンプルの友達（uid なし）は、Firestoreに無いので読まない。読み込みは、同じアルバムで1分に1回まで（通信量を抑える）
+        guard AppConfig.photoUploadEnabled, friend(id: albumID)?.uid != nil else { return }
+        if let last = lastLoaded[albumID], Date().timeIntervalSince(last) < 60 { return }
+        lastLoaded[albumID] = Date()
         FirestoreRepository.fetchPhotos(in: albumID) { [weak self] result in
             switch result {
             case .failure(let error):
@@ -107,21 +111,12 @@ final class FriendsStore: ObservableObject {
         friends[f].lastUpdatedAt = max(friends[f].lastUpdatedAt, photo.postedAt)
     }
 
-    /// 投稿して、Firestore側のIDが決まったら、端末内の写真のIDをそれに合わせる（あとで読み込んだときに二重にならないように）。
-    private func replacePhotoID(_ oldID: String, with newID: String, friendID: String) {
+    /// 投稿できたら、サーバーが決めた「はじめまして」かどうかを、端末内の写真に反映する。
+    /// 再起動直後など、読み込み前に追加した写真が、はじめましてを名乗ってしまうのを直す。
+    private func applyReceipt(_ receipt: PhotoSubmissionReceipt, friendID: String) {
         guard let f = friends.firstIndex(where: { $0.id == friendID }),
-              let p = friends[f].photos.firstIndex(where: { $0.id == oldID }) else { return }
-        // 先に読み込まれて、同じIDがすでにあれば、端末内のほうを消す（二重にしない）
-        if friends[f].photos.contains(where: { $0.id == newID }) {
-            friends[f].photos.remove(at: p)
-            return
-        }
-        let old = friends[f].photos[p]
-        friends[f].photos[p] = AlbumPhoto(
-            id: newID, colors: old.colors, image: old.image, takenAt: old.takenAt,
-            isFirstMeeting: old.isFirstMeeting, milestone: old.milestone,
-            friendComment: old.friendComment, myComment: old.myComment
-        )
+              let p = friends[f].photos.firstIndex(where: { $0.id == receipt.photoID }) else { return }
+        friends[f].photos[p].isFirstMeeting = receipt.isFirstMeeting
     }
 
     /// 同じアルバムが既にあれば、端末内の写真や設定を残したまま、プロフィールだけ更新する。
@@ -199,13 +194,13 @@ final class FriendsStore: ObservableObject {
         if photo.isFirstMeeting { friends[index].metAt = now }   // 出会った日は、はじめましての1枚を撮った日
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
-        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now)], to: friendID, postedByUID: myUID) { result in
+        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now, id: photo.id)], to: friendID, postedByUID: myUID) { result in
             switch result {
             case .failure(let error):
                 print("写真の投稿に失敗: \(error)")
             case .success(let receipts):
                 guard let receipt = receipts.first else { return }
-                Task { @MainActor in self.replacePhotoID(photo.id, with: receipt.photoID, friendID: friendID) }
+                Task { @MainActor in self.applyReceipt(receipt, friendID: friendID) }
                 FirestoreRepository.addComment(greeting, to: receipt.photoID, in: friendID, postedByUID: myUID) { commentResult in
                     if case .failure(let error) = commentResult { print("コメントの投稿に失敗: \(error)") }
                 }
@@ -228,13 +223,13 @@ final class FriendsStore: ObservableObject {
         friends[index].lastUpdatedAt = now
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
-        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now)], to: friendID, postedByUID: myUID) { result in
+        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now, id: photo.id)], to: friendID, postedByUID: myUID) { result in
             switch result {
             case .failure(let error):
                 print("写真の投稿に失敗: \(error)")
             case .success(let receipts):
                 guard let receipt = receipts.first else { return }
-                Task { @MainActor in self.replacePhotoID(photo.id, with: receipt.photoID, friendID: friendID) }
+                Task { @MainActor in self.applyReceipt(receipt, friendID: friendID) }
             }
         }
     }

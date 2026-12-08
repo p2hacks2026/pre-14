@@ -59,7 +59,7 @@ struct FriendProfileView: View {
             }
             Button("キャンセル", role: .cancel) {}
         } message: {
-            Text("\(friends.friend(id: friendID)?.name ?? "友達")とのアルバムと写真が、すべて削除されます。元には戻せません。")
+            Text("\(friends.friend(id: friendID)?.name ?? "友達")とのアルバムを、この端末から消します。相手の端末とサーバーには残ります。")
         }
     }
 
