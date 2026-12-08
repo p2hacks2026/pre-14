@@ -76,7 +76,23 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 - 写真の複数投稿は、選択順の配列で`postPhotos`に渡す（1回につき最大499枚）。全画像のアップロード後、Firestoreトランザクションで写真群を登録し、`firstPhotoID`が未設定なら選択順の先頭を初回写真にする。同時投稿では先にトランザクションが確定した投稿群が初回になる。アップロードまたは登録に失敗した場合は、その投稿群を登録せず、アップロード済み画像の削除も試みる。
 - カメラ撮影と写真ライブラリ選択のどちらも、JPEGデータと撮影日時を`postPhotos`へ渡す。同じFirestore登録処理を使う。
 - `photos`は撮影日時の降順、`comments`は投稿日時の昇順、アルバムは`lastUpdatedAt`の降順で取得する。
-- このリポジトリにはFirestore / Storageセキュリティルールは含まれない。クライアント側のUID確認だけではデータを保護できないため、実データを使う前にFirebaseコンソールでルールを設定する。
+
+## Firebaseセキュリティルールとテスト
+
+`firestore.rules`と`storage.rules`をデプロイする前に、Firebase CLIで対象プロジェクトを確認する。未認証アクセスとアルバム非メンバーの読み書きは拒否し、Firestoreのアルバム・写真・コメントは`memberUIDs`の2人だけがアクセスできる。現状、Firestoreの写真・コメントはメンバーの読み取りと新規作成を許可し、更新・削除は許可しない。Storage画像はメンバーの読み書き・削除を許可し、JPEG形式・10 MiB以下に制限する。プロフィールは本人のみ読み書きでき、公開ID対応表は認証済みユーザーが個別取得できるが一覧取得はできない。
+
+EmulatorでのルールテストはNode.jsとJavaが必要。
+
+```bash
+npm install
+npm run test:rules
+```
+
+テストはメンバー2人、第三者、未認証ユーザーについて、Firestoreのアルバム・写真・コメントとStorage画像の読み書きを確認する。実Firebaseへ反映する場合は、意図したプロジェクトIDを確認したうえで実行する。
+
+```bash
+firebase deploy --only firestore:rules,storage --project <project-id>
+```
 
 ## 5. 自分用のBundle IDで実機に入れる（別のApple IDの人）
 同じBundle IDは別のApple IDのTeamでは登録できないので、自分専用のIDに変える。`project.pbxproj` は書き換えない。
