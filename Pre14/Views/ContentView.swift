@@ -22,6 +22,7 @@ struct ContentView: View {
         .task { store.syncToFirestore() }   // 前回の保存に失敗していても、起動時にもう一度送る
         .onChange(of: store.profile == nil) { _, _ in processInvite() }
         .onChange(of: invites.pendingToken) { _, _ in processInvite() }
+        .onChange(of: invites.isProcessing) { _, _ in processInvite() }
         .task { processInvite() }
         .fullScreenCover(item: $invites.session) { session in
             MeetingFlowView(friendID: session.friendID)
