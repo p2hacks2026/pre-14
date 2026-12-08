@@ -192,6 +192,8 @@ struct PhotoUploadInput {
     var subjectUID: String? = nil
     /// 「いいところ」のひと言。
     var caption: String? = nil
+    /// 端末内で付けた写真のID。指定すると、Firestore／StorageのIDにもそのまま使う（投稿の前後でIDが変わらない）。
+    var id: String? = nil
 }
 
 struct PhotoSubmissionReceipt {
