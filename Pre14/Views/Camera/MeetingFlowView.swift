@@ -147,7 +147,7 @@ struct MeetCameraView: View {
             }
             .buttonStyle(.plain)
             Spacer()
-            GlassCircleButton(systemName: "arrow.triangle.2.circlepath", size: 44) { camera.flip() }
+            IconButton(systemName: "camera.rotate", label: "カメラを反転") { camera.flip() }
         }
         .padding(.horizontal, 20)
         .padding(.top, 24)
@@ -161,14 +161,17 @@ struct MeetCameraView: View {
 
 struct PhotoConfirmView: View {
     let showsFrame: Bool
+    /// true なら「完了」で枠を写真に焼き込む。false なら元の写真を渡す（ホームから撮るときは、相手が決まってから焼き込む）。
+    let bakesFrame: Bool
     let onRetake: () -> Void
     let onDone: (UIImage) -> Void
     @State private var image: UIImage
 
     /// showsFrame が true のときは、枠を重ねて見せる。回転しても枠は回らず、「完了」で写真に焼き込む。
-    init(image: UIImage, showsFrame: Bool = false, onRetake: @escaping () -> Void, onDone: @escaping (UIImage) -> Void) {
+    init(image: UIImage, showsFrame: Bool = false, bakesFrame: Bool = true, onRetake: @escaping () -> Void, onDone: @escaping (UIImage) -> Void) {
         _image = State(initialValue: image)
         self.showsFrame = showsFrame
+        self.bakesFrame = bakesFrame
         self.onRetake = onRetake
         self.onDone = onDone
     }
@@ -212,7 +215,7 @@ struct PhotoConfirmView: View {
 
                 HStack(spacing: 12) {
                     GlassPillButton(title: "やり直す", action: onRetake)
-                    PrimaryButton(title: "完了") { onDone(showsFrame ? image.withCameraFrame() : image) }
+                    PrimaryButton(title: "完了") { onDone(showsFrame && bakesFrame ? image.withCameraFrame() : image) }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
@@ -456,6 +459,46 @@ extension UIImage {
         return UIGraphicsImageRenderer(size: canvas, format: format).image { _ in
             draw(in: CGRect(origin: .zero, size: canvas))
             frame.draw(in: CGRect(origin: .zero, size: canvas))
+        }
+    }
+}
+
+// MARK: - 16b 友達のページから撮る
+
+/// 友達との写真の「＋」から出すカメラ。カメラ（16b）→ 写真の確認（17c）。相手は選ばない。
+/// その友達の写真がまだないときだけ、「はじめまして」の枠を重ねる。
+struct FriendCameraFlow: View {
+    let friend: Friend
+    let onDone: (UIImage) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private enum Step {
+        case camera
+        case confirm(UIImage)
+    }
+
+    @State private var step = Step.camera
+
+    var body: some View {
+        switch step {
+        case .camera:
+            MeetCameraView(
+                caption: "\(friend.name) と撮ります",
+                showsFrame: friend.photos.isEmpty,
+                allowsLibrary: false,
+                onCaptured: { step = .confirm($0) },
+                onClose: { dismiss() }
+            )
+        case .confirm(let image):
+            PhotoConfirmView(
+                image: image,
+                showsFrame: friend.photos.isEmpty,
+                onRetake: { step = .camera },
+                onDone: { finished in
+                    onDone(finished)
+                    dismiss()
+                }
+            )
         }
     }
 }

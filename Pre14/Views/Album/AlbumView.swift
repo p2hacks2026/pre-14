@@ -46,8 +46,12 @@ struct AlbumView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .photoSourceFlow(isPresented: $showAddPhoto, title: "写真を追加", cameraCaption: "2人で写って、思い出を1枚残そう") { image in
-            friends.addPhoto(image, to: friendID, myUID: store.uid)
+        .fullScreenCover(isPresented: $showAddPhoto) {
+            if let friend = friends.friend(id: friendID) {
+                FriendCameraFlow(friend: friend) { image in
+                    friends.addPhoto(image, to: friendID, myUID: store.uid)
+                }
+            }
         }
     }
 
