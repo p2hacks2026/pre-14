@@ -240,15 +240,27 @@ final class FriendsStore: ObservableObject {
         friends[f].receivedWords = photos.compactMap(\.friendWord)
     }
 
-    /// 1枚につき1回だけ書ける。すでに書いていたら何もしない。
-    func addMyComment(_ text: String, photoID: String, friendID: String) {
+    /// 写真に自分のいいところ（！）を1つ書く。1枚につき1回だけ。すでに書いていたら何もしない。
+    func addMyWord(_ text: String, photoID: String, friendID: String, myUID: String?) {
         guard let f = friends.firstIndex(where: { $0.id == friendID }),
               let p = friends[f].photos.firstIndex(where: { $0.id == photoID }),
-              friends[f].photos[p].myComment == nil else { return }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+              friends[f].photos[p].word == nil else { return }
+        let trimmed = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(12))
         guard !trimmed.isEmpty else { return }
-        friends[f].photos[p].myComment = trimmed
-        // TODO: Firestoreへ保存（写真の投稿が本物になったら CommentRepository を呼ぶ）
+        friends[f].photos[p].word = trimmed
+        recountFound(friendIndex: f)
+        guard AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-"), let myUID else { return }
+        PhotoRepository.addGoodPoint(trimmed, photoID: photoID, in: friendID, byUID: myUID) { [weak self] result in
+            guard case .failure(let error) = result else { return }
+            print("いいところの保存に失敗: \(error)")
+            Task { @MainActor in
+                guard let self, let f = self.friends.firstIndex(where: { $0.id == friendID }),
+                      let p = self.friends[f].photos.firstIndex(where: { $0.id == photoID }) else { return }
+                self.friends[f].photos[p].word = nil   // 書き直せるように戻す
+                self.recountFound(friendIndex: f)
+                self.sendError = "いいところを送れませんでした。通信を確認して、もう一度書いてください。"
+            }
+        }
     }
 
     func deletePhoto(photoID: String, friendID: String) {

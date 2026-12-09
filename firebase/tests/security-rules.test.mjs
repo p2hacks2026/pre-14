@@ -16,6 +16,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import {
@@ -327,6 +328,25 @@ describe('album Firestore access', () => {
         }),
       );
     }
+  });
+});
+
+describe('goodPoints update on an existing photo', () => {
+  const photoRef = (uid) =>
+    doc(testEnvironment.authenticatedContext(uid).firestore(), 'albums', albumId, 'photos', photoId);
+
+  it('lets each member add only their own word, once', async () => {
+    await assertSucceeds(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'やさしい' }));
+    await assertSucceeds(updateDoc(photoRef('member-b'), { 'goodPoints.member-b': 'おもしろい' }));
+    await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'かきなおし' }));
+  });
+
+  it('rejects other keys, other members, outsiders, and bad lengths', async () => {
+    await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-b': 'やさしい' }));
+    await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': '' }));
+    await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'あ'.repeat(13) }));
+    await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'やさしい', caption: 'x' }));
+    await assertFails(updateDoc(photoRef('outsider'), { 'goodPoints.outsider': 'やさしい' }));
   });
 });
 

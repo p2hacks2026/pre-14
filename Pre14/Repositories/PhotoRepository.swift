@@ -58,6 +58,21 @@ enum PhotoRepository {
         }
     }
 
+    /// 既存の写真に、自分のいいところを1つ足す（`goodPoints[自分のUID]` だけを更新）。
+    static func addGoodPoint(
+        _ word: String,
+        photoID: String,
+        in albumID: String,
+        byUID uid: String,
+        completion: @escaping FirestoreRepository.Completion<Void>
+    ) {
+        Firebase.db.collection("albums").document(albumID)
+            .collection("photos").document(photoID)
+            .updateData(["goodPoints.\(uid)": word]) { error in
+                if let error { completion(.failure(error)) } else { completion(.success(())) }
+            }
+    }
+
     static func fetch(
         in albumID: String,
         completion: @escaping FirestoreRepository.Completion<[Photo]>
