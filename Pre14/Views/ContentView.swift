@@ -27,7 +27,7 @@ struct ContentView: View {
         // 招待を受けたら「友達と交換しました」を約1.5秒出して、その友達のプロフィールを開く
         .overlay {
             if let session = invites.session {
-                ExchangeBanner(name: friends.friend(id: session.friendID)?.name ?? "友達")
+                ExchangeBanner(friend: friends.friend(id: session.friendID))
                     .transition(.opacity)
             }
         }
@@ -56,19 +56,32 @@ struct ContentView: View {
     }
 }
 
-/// 友達と交換した直後に出す表示（Figma「友達と交換」）。
+/// 友達と交換した直後に出す表示（Figma「21 友達と交換（AirDrop・リンク）」）。
+/// 背景のグローの上に、友達のカードと「交換しました」を出す。
 private struct ExchangeBanner: View {
-    let name: String
+    let friend: Friend?
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.35).ignoresSafeArea()
-            Text("\(name)と交換しました")
-                .font(.system(size: 20, weight: .bold))
-                .foregroundStyle(Color.appText)
-                .padding(.horizontal, 28)
-                .padding(.vertical, 20)
-                .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
+            AppBackground(glow: .home)
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                HStack(alignment: .top, spacing: Spacing.s12) {
+                    Avatar(initial: String((friend?.name ?? "友").prefix(1)), size: 40)
+                    NameAndID(name: friend?.name ?? "友達", userID: friend?.publicID ?? "")
+                }
+                Spacer(minLength: Spacing.s40)
+                Text("\(friend?.name ?? "友達")と交換しました")
+                    .textStyle(.headline)
+                    .foregroundStyle(Color.textMain)
+                Text("プロフィールを開きます…")
+                    .textStyle(.callout)
+                    .foregroundStyle(Color.textSub)
+            }
+            .padding(Spacing.s16)
+            .frame(maxWidth: .infinity, minHeight: 200, alignment: .topLeading)
+            .glassCard()
+            .padding(.horizontal, Spacing.screen)
         }
+        .ignoresSafeArea()
     }
 }
