@@ -24,12 +24,21 @@ struct ContentView: View {
         .onChange(of: invites.pendingToken) { _, _ in processInvite() }
         .onChange(of: invites.isProcessing) { _, _ in processInvite() }
         .task { processInvite() }
-        .fullScreenCover(item: $invites.session) { session in
-            MeetingFlowView(friendID: session.friendID)
-                .environmentObject(store)
-                .environmentObject(friends)
-                .environmentObject(invites)
+        // 招待を受けたら「友達と交換しました」を約1.5秒出して、その友達のプロフィールを開く
+        .overlay {
+            if let session = invites.session {
+                ExchangeBanner(name: friends.friend(id: session.friendID)?.name ?? "友達")
+                    .transition(.opacity)
+            }
         }
+        .task(id: invites.session?.id) {
+            guard let id = invites.session?.id else { return }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled else { return }
+            invites.openFriendID = id
+            invites.session = nil
+        }
+        .animation(.default, value: invites.session?.id)
         .alert("招待を開けませんでした", isPresented: Binding(
             get: { invites.errorMessage != nil },
             set: { if !$0 { invites.errorMessage = nil } }
@@ -44,5 +53,22 @@ struct ContentView: View {
     /// 受け取った招待があれば、設定が終わっているときに処理する（設定がまだなら、終わるまで待つ）。
     private func processInvite() {
         invites.processPending(profileReady: store.profile != nil, store: store, friends: friends)
+    }
+}
+
+/// 友達と交換した直後に出す表示（Figma「友達と交換」）。
+private struct ExchangeBanner: View {
+    let name: String
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.35).ignoresSafeArea()
+            Text("\(name)と交換しました")
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(Color.appText)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 20)
+                .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
+        }
     }
 }
