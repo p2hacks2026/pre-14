@@ -43,7 +43,6 @@ const photoData = {
   postedAt: new Date('2026-01-02T00:00:00Z'),
   postedByUID: 'member-a',
   isFirstMeeting: true,
-  goodPoints: {},
 };
 
 let testEnvironment;
@@ -301,7 +300,7 @@ describe('goodPoints update on an existing photo', () => {
   const photoRef = (uid) =>
     doc(testEnvironment.authenticatedContext(uid).firestore(), 'albums', albumId, 'photos', photoId);
 
-  it('lets each member add only their own word, once', async () => {
+  it('lets both members add their own word to a legacy photo without goodPoints', async () => {
     await assertSucceeds(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'やさしい' }));
     await assertSucceeds(updateDoc(photoRef('member-b'), { 'goodPoints.member-b': 'おもしろい' }));
     await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'かきなおし' }));
