@@ -155,10 +155,10 @@ service cloud.firestore {
             ).data.capturedAt == request.resource.data.metAt
             && getAfter(
               /databases/$(database)/documents/albums/$(albumId)/photos/$(request.resource.data.firstPhotoID)
-            ).data.postedByUID == request.auth.uid
+        ).data.takenBy == request.auth.uid
             && getAfter(
               /databases/$(database)/documents/albums/$(albumId)/photos/$(request.resource.data.firstPhotoID)
-            ).data.isFirstMeeting == true
+        ).data.isFirst == true
           ))
         && (request.resource.data.firstPhotoID == resource.data.firstPhotoID
           || (resource.data.firstPhotoID == null
@@ -169,52 +169,56 @@ service cloud.firestore {
       allow delete: if false;
 
       match /photos/{photoId} {
+        function validGoodPointUpdate(oldData, newData) {
+          let memberUIDs = get(
+            /databases/$(database)/documents/albums/$(albumId)
+          ).data.memberUIDs;
+          return newData.goodPoints is map
+            && newData.goodPoints.size() <= 2
+            && newData.goodPoints.keys().hasOnly(memberUIDs)
+            && !('goodPoints' in oldData
+              && oldData.goodPoints.keys().hasAny([request.auth.uid]))
+            && newData.goodPoints.keys().hasAny([request.auth.uid])
+            && newData.goodPoints[request.auth.uid] is string
+            && newData.goodPoints[request.auth.uid].size() > 0
+            && newData.goodPoints[request.auth.uid].size() <= 12
+            && (!('goodPoints' in oldData)
+              || (!oldData.goodPoints.keys().hasAny([memberUIDs[0]])
+                || (newData.goodPoints.keys().hasAny([memberUIDs[0]])
+                  && newData.goodPoints[memberUIDs[0]] == oldData.goodPoints[memberUIDs[0]]))
+              && (!oldData.goodPoints.keys().hasAny([memberUIDs[1]])
+                || (newData.goodPoints.keys().hasAny([memberUIDs[1]])
+                  && newData.goodPoints[memberUIDs[1]] == oldData.goodPoints[memberUIDs[1]])));
+        }
+
         function validPhoto(data) {
           return data.keys().hasOnly([
-              'imagePath', 'capturedAt', 'postedAt', 'postedByUID', 'isFirstMeeting',
-              'subjectUID', 'caption'
+              'imagePath', 'capturedAt', 'takenBy', 'isFirst', 'goodPoints'
             ])
             && data.keys().hasAll([
-              'imagePath', 'capturedAt', 'postedAt', 'postedByUID', 'isFirstMeeting'
+              'imagePath', 'capturedAt', 'takenBy', 'isFirst'
             ])
             && data.imagePath == 'albums/' + albumId + '/photos/' + photoId + '.jpg'
             && data.capturedAt is timestamp
-            && data.postedAt == request.time
-            && data.postedByUID == request.auth.uid
-            && data.isFirstMeeting is bool
-            && (!('subjectUID' in data)
-              || data.subjectUID == null
-              || (data.subjectUID is string
-                && data.subjectUID in get(
-                  /databases/$(database)/documents/albums/$(albumId)
-                ).data.memberUIDs
-                && data.subjectUID != data.postedByUID))
-            && (!('caption' in data)
-              || data.caption == null
-              || (data.caption is string
-                && data.caption.size() > 0
-                && data.caption.size() <= 12));
+            && data.takenBy == request.auth.uid
+            && data.isFirst is bool
+            && (!('goodPoints' in data)
+              || (data.goodPoints is map
+                && data.goodPoints.size() <= 2
+                && (data.goodPoints.size() == 0
+                  || (data.goodPoints.keys().hasOnly([request.auth.uid])
+                    && data.goodPoints.keys().size() == 1
+                    && data.goodPoints[request.auth.uid] is string
+                    && data.goodPoints[request.auth.uid].size() > 0
+                    && data.goodPoints[request.auth.uid].size() <= 12))));
         }
 
         allow get, list: if isAlbumMember(albumId);
         allow create: if isAlbumMember(albumId) && validPhoto(request.resource.data);
-        allow update, delete: if false;
-
-        match /comments/{commentId} {
-          function validComment(data) {
-            return data.keys().hasOnly(['postedByUID', 'text', 'postedAt'])
-              && data.keys().hasAll(['postedByUID', 'text', 'postedAt'])
-              && data.postedByUID == request.auth.uid
-              && data.text is string
-              && data.text.size() > 0
-              && data.text.size() <= 2000
-              && data.postedAt == request.time;
-          }
-
-          allow get, list: if isAlbumMember(albumId);
-          allow create: if isAlbumMember(albumId) && validComment(request.resource.data);
-          allow update, delete: if false;
-        }
+        allow update: if isAlbumMember(albumId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['goodPoints'])
+          && validGoodPointUpdate(resource.data, request.resource.data);
+        allow delete: if false;
       }
     }
 
