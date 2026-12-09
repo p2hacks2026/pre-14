@@ -54,7 +54,7 @@ final class FriendsStore: ObservableObject {
                         lastUpdatedAt: album.lastUpdatedAt ?? album.metAt
                     )
                     self?.upsert(friend)
-                    self?.loadRemotePhotos(friend: friend, myUID: myUID)
+                    self?.loadPhotos(friendID: friend.id, myUID: myUID)
                 }
             }
         }
@@ -87,35 +87,6 @@ final class FriendsStore: ObservableObject {
         let sum = id.unicodeScalars.reduce(0) { $0 &+ Int($1.value) }
         return palette[sum % palette.count]
     }
-
-    private func loadRemotePhotos(friend: Friend, myUID: String) {
-        guard let friendUID = friend.uid else { return }
-        FirestoreRepository.fetchPhotos(in: friend.id) { [weak self] result in
-            guard case .success(let remotePhotos) = result else { return }
-            Task { @MainActor in
-                guard let self, let index = self.friends.firstIndex(where: { $0.id == friend.id }) else { return }
-                let remoteAlbumPhotos = remotePhotos.map { photo in
-                    AlbumPhoto(
-                        id: photo.id,
-                        colors: friend.colors,
-                        image: nil,
-                        takenAt: photo.capturedAt,
-                        isFirstMeeting: photo.isFirstMeeting,
-                        milestone: nil,
-                        goodPoints: photo.goodPoints
-                    )
-                }
-                self.friends[index].photos = remoteAlbumPhotos
-                self.friends[index].found = remoteAlbumPhotos.reduce(0) {
-                    $0 + ($1.goodPoints[myUID] == nil ? 0 : 1)
-                }
-                let received = remoteAlbumPhotos.compactMap { $0.goodPoints[friendUID] }
-                self.friends[index].foundBy = received.count
-                self.friends[index].receivedWords = received
-            }
-        }
-    }
-
 
     /// どの段階で失敗したかが分かるよう、権限エラーなどに段階名を付ける（招待の期限切れなどは、そのまま出す）。
     nonisolated private static func step(_ name: String, _ error: Error) -> Error {
@@ -237,6 +208,8 @@ final class FriendsStore: ObservableObject {
         if let p = friends[f].photos.firstIndex(where: { $0.id == photo.id }) {
             friends[f].photos[p].word = mine
             friends[f].photos[p].friendWord = theirs
+            friends[f].photos[p].goodPoints = photo.goodPoints
+            recountFound(friendIndex: f)
             return
         }
         PhotoStorageRepository.download(imagePath: photo.imagePath) { [weak self] result in
@@ -246,7 +219,7 @@ final class FriendsStore: ObservableObject {
                       !self.friends[f].photos.contains(where: { $0.id == photo.id }) else { return }
                 var local = AlbumPhoto(
                     id: photo.id, colors: self.friends[f].colors, image: image, takenAt: photo.capturedAt,
-                    isFirstMeeting: photo.isFirstMeeting, word: mine
+                    isFirstMeeting: photo.isFirstMeeting, word: mine, goodPoints: photo.goodPoints
                 )
                 local.friendWord = theirs
                 self.friends[f].photos.append(local)
