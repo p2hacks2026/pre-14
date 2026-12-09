@@ -12,4 +12,27 @@ extension View {
                 .overlay(shape.stroke(Color.glassStroke, lineWidth: 1))
         }
     }
+
+    /// Ver2 のガラスのカード（Figma: My card・Friend card・友達の行）。
+    /// 背景ぼかし＋白 14% の塗り（color/glass）＋白の縁 1pt（color/glass-stroke）＋影。角丸は radius/card。
+    /// カードの縁にアクセントカラーは使わない（アクセントの縁はボタンだけ）。
+    ///
+    /// ```swift
+    /// HStack { ... }
+    ///     .padding(Spacing.s12)
+    ///     .glassCard()
+    /// ```
+    func glassCard(cornerRadius: CGFloat = Radius.card) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return self
+            .background {
+                ZStack {
+                    shape.fill(.ultraThinMaterial)
+                    shape.fill(Color.glass)
+                }
+                .shadow(color: GlassShadow.card.color, radius: GlassShadow.card.radius, y: GlassShadow.card.y)
+            }
+            .overlay(shape.strokeBorder(Color.glassStroke, lineWidth: 1))
+            .contentShape(shape)
+    }
 }
