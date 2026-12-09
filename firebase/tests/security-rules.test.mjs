@@ -48,8 +48,8 @@ let testEnvironment;
 
 before(async () => {
   const [firestoreRules, storageRules] = await Promise.all([
-    readFile(new URL('../firebase/firestore.rules', import.meta.url), 'utf8'),
-    readFile(new URL('../firebase/storage.rules', import.meta.url), 'utf8'),
+    readFile(new URL('../firestore.rules', import.meta.url), 'utf8'),
+    readFile(new URL('../storage.rules', import.meta.url), 'utf8'),
   ]);
   testEnvironment = await initializeTestEnvironment({
     projectId,
