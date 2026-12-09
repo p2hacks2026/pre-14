@@ -7,7 +7,9 @@ enum Route: Hashable {
     case friendProfile(String)          // 友達ID
 }
 
-/// 03 2人のアルバム（Figma「04 2人のアルバム」）。
+/// 02 友達との写真（Figma Prototype v2「02 友達との写真」）。
+/// 上にアイコン・名前・@ID・「出会って〇日・写真〇枚」と「プロフィール ›」。
+/// その下に、写真だけを古い順に3列で並べ、写真の下に日付を出す。右上の＋で写真を足す。
 struct AlbumView: View {
     let friendID: String
     @Binding var path: [Route]
@@ -21,28 +23,31 @@ struct AlbumView: View {
         return formatter
     }()
 
+    /// 3列。列の間は 8pt（Figma: 115 の写真を 8 あけて並べる）。
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s8, alignment: .top), count: 3)
+
     var body: some View {
         ZStack {
-            ScreenBackground(glows: GlowPreset.home)
+            AppBackground(glow: .home)
 
             if let friend = friends.friend(id: friendID) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
-                        header(friend)
-                        if friend.photos.isEmpty {
-                            emptyState
-                        } else {
-                            topGrid(friend)
-                            ForEach(friend.milestoneSections) { section in
-                                milestone(section.label, date: section.date, photos: section.photos)
+                VStack(spacing: Spacing.s16) {
+                    topBar
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: Spacing.s20) {
+                            header(friend)
+                            if friend.photos.isEmpty {
+                                emptyState
+                            } else {
+                                photoGrid(friend)
                             }
                         }
+                        .padding(.bottom, Spacing.s24)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 64)
-                    .padding(.bottom, 24)
+                    .scrollIndicators(.hidden)
                 }
-                .overlay(alignment: .top) { topBar }
+                .padding(.horizontal, Spacing.screen)
+                .padding(.top, Spacing.s8)
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -51,119 +56,77 @@ struct AlbumView: View {
         }
     }
 
+    // MARK: 部品
+
     private var topBar: some View {
         HStack {
-            BackButton()
+            DismissButton()
             Spacer()
-            GlassCircleButton(systemName: "plus", tint: .appAccent) { showAddPhoto = true }
+            IconButton(systemName: AppIcon.add.symbolName, label: "写真を追加") { showAddPhoto = true }
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
     }
 
     private func header(_ friend: Friend) -> some View {
-        HStack(spacing: 14) {
-            AvatarView(initial: friend.initial, colors: (friend.colors.from, 0xE9E4DA), size: 56)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(friend.name)
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(Color.appText)
-                Text(friend.subtitle)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color.appTextSub)
-                Button { path.append(.friendProfile(friend.id)) } label: {
-                    Text("プロフィールを表示")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Color.appAccent)
+        HStack(spacing: Spacing.gap) {
+            Avatar(initial: friend.initial, size: 56)
+            VStack(alignment: .leading, spacing: Spacing.s4) {
+                HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
+                    Text(friend.name)
+                        .textStyle(.titleSmall)
+                        .foregroundStyle(Color.textMain)
+                    if !friend.publicID.isEmpty {
+                        Text("@\(friend.publicID)")
+                            .textStyle(.caption)
+                            .foregroundStyle(Color.textSub)
+                    }
                 }
-                .buttonStyle(.plain)
+                .lineLimit(1)
+                Text(friend.subtitle)
+                    .textStyle(.caption)
+                    .foregroundStyle(Color.textSub)
             }
+            Spacer(minLength: Spacing.s8)
+            SmallOutlineButton(title: "プロフィール") { path.append(.friendProfile(friend.id)) }
         }
     }
 
     private var emptyState: some View {
-        Text("まだ写真がありません")
-            .font(.system(size: 15))
-            .foregroundStyle(Color.appTextSub)
+        Text("まだ写真がありません。右上の＋から撮ってみよう")
+            .textStyle(.callout)
+            .foregroundStyle(Color.textSub)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Spacing.s16)
             .frame(maxWidth: .infinity, minHeight: 200)
-            .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
+            .glassCard()
     }
 
-    // MARK: 上のグリッド（はじめましての1枚 + 4枚）
+    // MARK: 写真（古い順・3列）
 
-    private func topGrid(_ friend: Friend) -> some View {
-        GeometryReader { geometry in
-            let side = (geometry.size.width - 8) / 2
-            let tile = (side - 8) / 2
-            HStack(alignment: .top, spacing: 8) {
-                if let hero = friend.heroPhoto {
-                    Button { path.append(.photo(friend.id, hero.id)) } label: {
-                        PhotoThumb(photo: hero, cornerRadius: Radius.card)
-                            .overlay(alignment: .topLeading) {
-                                if hero.isFirstMeeting { PhotoChip(text: "はじめまして").padding(10) }
-                            }
-                            .overlay(alignment: .bottomLeading) {
-                                Text(Self.dateFormat.string(from: hero.takenAt))
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(Color.appText)
-                                    .padding(12)
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .frame(width: side, height: side)
-                }
-                VStack(spacing: 8) {
-                    ForEach(0..<2, id: \.self) { row in
-                        HStack(spacing: 8) {
-                            ForEach(0..<2, id: \.self) { column in
-                                let index = row * 2 + column
-                                if index < friend.topTiles.count {
-                                    let photo = friend.topTiles[index]
-                                    Button { path.append(.photo(friend.id, photo.id)) } label: {
-                                        PhotoThumb(photo: photo)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .frame(width: tile, height: tile)
-                                } else {
-                                    Color.clear.frame(width: tile, height: tile)
-                                }
-                            }
-                        }
+    private func photoGrid(_ friend: Friend) -> some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.s12) {
+            ForEach(friend.photosOldestFirst) { photo in
+                Button { path.append(.photo(friend.id, photo.id)) } label: {
+                    VStack(alignment: .leading, spacing: Spacing.s4) {
+                        Color.clear
+                            .aspectRatio(1, contentMode: .fit)
+                            .overlay(PhotoFill(photo: photo))
+                            .clipShape(RoundedRectangle(cornerRadius: Radius.photo, style: .continuous))
+                        Text(Self.dateFormat.string(from: photo.takenAt))
+                            .textStyle(.caption)
+                            .foregroundStyle(Color.textSub)
                     }
                 }
-                .frame(width: side)
+                .buttonStyle(.plain)
+                .accessibilityLabel(Self.dateFormat.string(from: photo.takenAt) + "の写真")
             }
         }
-        .aspectRatio(362.0 / 177.0, contentMode: .fit)
     }
+}
 
-    // MARK: 節目ごとの横スクロール
-
-    private func milestone(_ label: String, date: Date, photos: [AlbumPhoto]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Circle().fill(Color.appAccent).frame(width: 8, height: 8)
-                Text(label)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color.appText)
-                Text(Self.dateFormat.string(from: date))
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color.appTextSub)
-                Rectangle().fill(Color.appGlassStroke).frame(height: 1)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(photos) { photo in
-                        Button { path.append(.photo(friendID, photo.id)) } label: {
-                            PhotoThumb(photo: photo)
-                        }
-                        .buttonStyle(.plain)
-                        .frame(width: 130, height: 130)
-                    }
-                }
-            }
-            // 画面の右端まで流す（左右の余白20を、スクロールの外にはみ出させる）
-            .padding(.trailing, -20)
-        }
+#Preview {
+    NavigationStack {
+        AlbumView(friendID: "sample-sayo", path: .constant([]))
     }
+    .environmentObject(ProfileStore.preview)
+    .environmentObject(FriendsStore.preview)
 }
