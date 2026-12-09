@@ -54,13 +54,22 @@ struct WordBubble: View {
 struct WordCluster: View {
     let words: [String]
     var bubbleSize: CGFloat = WordBubble.defaultSize
+    /// 丸を押したときの処理（言葉の並びの番号が渡る）。nil なら押せない
+    var onTap: ((Int) -> Void)? = nil
 
     var body: some View {
         VStack(spacing: -Spacing.s8) {
             ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                 HStack(spacing: Spacing.s8) {
                     ForEach(row, id: \.offset) { item in
-                        WordBubble(word: item.element, size: bubbleSize)
+                        if let onTap {
+                            Button { onTap(item.offset) } label: {
+                                WordBubble(word: item.element, size: bubbleSize)
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            WordBubble(word: item.element, size: bubbleSize)
+                        }
                     }
                 }
             }

@@ -11,19 +11,23 @@ func figmaGradient(_ pair: GradientPair) -> LinearGradient { figmaGradient(pair.
 
 /// アルバムの1枚。
 struct AlbumPhoto: Identifiable, Equatable {
-    let id: String
+    var id: String
     var colors: GradientPair
     /// 端末内の写真。nil のときは `colors` のグラデーションで表示する。
     var image: UIImage?
     var takenAt: Date
-    var isFirst = false
+    var isFirstMeeting = false
     /// 「出会って1か月」などの節目ラベル。nil のものは上のグリッドに出す。
     var milestone: String?
+    /// 撮るときに、相手について書いた「いいところ」（！・12文字まで）。端末内だけで、まだ相手には届かない。
+    var word: String?
+    /// 相手が書いた、自分のいいところ（¡）。
+    var friendWord: String?
     /// UIDごとの「相手のいいところ」。写真ごとに各ユーザーが1件ずつ持つ。
     var goodPoints: [String: String] = [:]
 
     static func == (lhs: AlbumPhoto, rhs: AlbumPhoto) -> Bool {
-        lhs.id == rhs.id && lhs.goodPoints == rhs.goodPoints
+        lhs.id == rhs.id && lhs.word == rhs.word && lhs.friendWord == rhs.friendWord && lhs.goodPoints == rhs.goodPoints
     }
 }
 
@@ -84,6 +88,7 @@ extension Friend {
         let now = Date()
         func day(_ offset: Int) -> Date { Calendar.current.date(byAdding: .day, value: -offset, to: now) ?? now }
 
+        let sampleWords = ["やさしい", "おもしろい", "オシャレ", "聞き上手", "話しやすい", "がんばりや"]
         func photos(_ count: Int, seed: Int, metDaysAgo: Int) -> [AlbumPhoto] {
             let palette: [GradientPair] = [
                 GradientPair(from: 0x2E5A7A, to: 0xFF9B8E), GradientPair(from: 0x1F3B57, to: 0x5FA8D3),
@@ -96,9 +101,13 @@ extension Friend {
                     id: "sample-\(seed)-\(index)",
                     colors: palette[(index + seed) % palette.count],
                     takenAt: day(max(0, metDaysAgo - index * 3)),
-                    isFirst: index == 0,
+                    isFirstMeeting: index == 0,
                     milestone: milestone
                 )
+                // 見た目確認用：「¡ 見つけられた」の一覧に出るよう、1枚おきに友達の言葉を入れる
+                if index % 2 == 0 {
+                    photo.friendWord = sampleWords[(index / 2 + seed) % sampleWords.count]
+                }
                 return photo
             }
         }

@@ -155,10 +155,10 @@ service cloud.firestore {
             ).data.capturedAt == request.resource.data.metAt
             && getAfter(
               /databases/$(database)/documents/albums/$(albumId)/photos/$(request.resource.data.firstPhotoID)
-        ).data.takenBy == request.auth.uid
+        ).data.postedByUID == request.auth.uid
             && getAfter(
               /databases/$(database)/documents/albums/$(albumId)/photos/$(request.resource.data.firstPhotoID)
-        ).data.isFirst == true
+        ).data.isFirstMeeting == true
           ))
         && (request.resource.data.firstPhotoID == resource.data.firstPhotoID
           || (resource.data.firstPhotoID == null
@@ -193,15 +193,29 @@ service cloud.firestore {
 
         function validPhoto(data) {
           return data.keys().hasOnly([
-              'imagePath', 'capturedAt', 'takenBy', 'isFirst', 'goodPoints'
+              'imagePath', 'capturedAt', 'postedAt', 'postedByUID', 'isFirstMeeting',
+              'subjectUID', 'caption', 'goodPoints'
             ])
             && data.keys().hasAll([
-              'imagePath', 'capturedAt', 'takenBy', 'isFirst'
+              'imagePath', 'capturedAt', 'postedAt', 'postedByUID', 'isFirstMeeting'
             ])
             && data.imagePath == 'albums/' + albumId + '/photos/' + photoId + '.jpg'
             && data.capturedAt is timestamp
-            && data.takenBy == request.auth.uid
-            && data.isFirst is bool
+            && data.postedAt == request.time
+            && data.postedByUID == request.auth.uid
+            && data.isFirstMeeting is bool
+            && (!('subjectUID' in data)
+              || data.subjectUID == null
+              || (data.subjectUID is string
+                && data.subjectUID in get(
+                  /databases/$(database)/documents/albums/$(albumId)
+                ).data.memberUIDs
+                && data.subjectUID != data.postedByUID))
+            && (!('caption' in data)
+              || data.caption == null
+              || (data.caption is string
+                && data.caption.size() > 0
+                && data.caption.size() <= 12))
             && (!('goodPoints' in data)
               || (data.goodPoints is map
                 && data.goodPoints.size() <= 2

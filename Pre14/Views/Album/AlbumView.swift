@@ -51,6 +51,21 @@ struct AlbumView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .task {
+            store.withUID { result in
+                if case .success(let uid) = result {
+                    Task { @MainActor in friends.loadPhotos(friendID: friendID, myUID: uid) }
+                }
+            }
+        }
+        .alert("送れませんでした", isPresented: Binding(
+            get: { friends.sendError != nil },
+            set: { if !$0 { friends.sendError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(friends.sendError ?? "")
+        }
         .fullScreenCover(isPresented: $showAddPhoto) {
             if let friend = friends.friend(id: friendID) {
                 PhotoWordFlow(friendID: friend.id, caption: "\(friend.name) と撮ります") { id, image, word in

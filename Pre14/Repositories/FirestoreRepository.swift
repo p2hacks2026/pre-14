@@ -35,29 +35,13 @@ enum FirestoreRepository {
     static func postPhotos(
         _ photos: [PhotoUploadInput],
         to albumID: String,
-        takenBy: String,
+        postedByUID: String,
         completion: @escaping Completion<[PhotoSubmissionReceipt]>
     ) {
         PhotoRepository.post(
             photos,
             to: albumID,
-            takenBy: takenBy,
-            completion: completion
-        )
-    }
-
-    static func addGoodPoint(
-        _ text: String,
-        to photoID: String,
-        in albumID: String,
-        writtenByUID: String,
-        completion: @escaping Completion<Void>
-    ) {
-        PhotoRepository.addGoodPoint(
-            text,
-            to: photoID,
-            in: albumID,
-            writtenByUID: writtenByUID,
+            takenBy: postedByUID,
             completion: completion
         )
     }

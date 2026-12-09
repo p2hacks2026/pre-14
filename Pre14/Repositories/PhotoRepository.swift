@@ -22,7 +22,7 @@ enum PhotoRepository {
         }
 
         let pendingPhotos = photos.map { photo in
-            let photoID = UUID().uuidString.lowercased()
+            let photoID = photo.id ?? UUID().uuidString.lowercased()
             return PhotoUploadTask(
                 id: photoID,
                 input: photo,
@@ -42,7 +42,7 @@ enum PhotoRepository {
                             PhotoSubmissionReceipt(
                                 photoID: $0.id,
                                 imagePath: $0.imagePath,
-                                isFirst: $0.id == firstPhotoID
+                                isFirstMeeting: $0.id == firstPhotoID
                             )
                         }
                         completion(.success(receipts))
@@ -56,6 +56,53 @@ enum PhotoRepository {
                 }
             }
         }
+    }
+
+    /// 既存の写真に、自分のいいところを1つ足す（`goodPoints[自分のUID]` だけを更新）。
+    static func addGoodPoint(
+        _ word: String,
+        photoID: String,
+        in albumID: String,
+        byUID uid: String,
+        completion: @escaping FirestoreRepository.Completion<Void>
+    ) {
+        guard Firebase.auth.currentUser?.uid == uid else {
+            completion(.failure(FirestoreRepositoryError.notCurrentUser))
+            return
+        }
+        let trimmed = String(word.trimmingCharacters(in: .whitespacesAndNewlines).prefix(12))
+        guard !trimmed.isEmpty else {
+            completion(.failure(FirestoreRepositoryError.invalidGoodPoint))
+            return
+        }
+
+        let albumReference = Firebase.db.collection("albums").document(albumID)
+        let photoReference = albumReference.collection("photos").document(photoID)
+        Firebase.db.runTransaction({ transaction, errorPointer -> Any? in
+            do {
+                let albumSnapshot = try transaction.getDocument(albumReference)
+                guard albumSnapshot.exists,
+                      let memberUIDs = albumSnapshot.data()?["memberUIDs"] as? [String],
+                      memberUIDs.contains(uid) else {
+                    throw FirestoreRepositoryError.notAlbumMember
+                }
+                let photoSnapshot = try transaction.getDocument(photoReference)
+                guard photoSnapshot.exists else {
+                    throw FirestoreRepositoryError.photoNotFound
+                }
+                let goodPoints = photoSnapshot.data()?["goodPoints"] as? [String: String] ?? [:]
+                guard goodPoints[uid] == nil else {
+                    throw FirestoreRepositoryError.goodPointAlreadyExists
+                }
+                transaction.updateData(["goodPoints.\(uid)": trimmed], forDocument: photoReference)
+                return nil
+            } catch {
+                errorPointer?.pointee = error as NSError
+                return nil
+            }
+        }, completion: { _, error in
+            if let error { completion(.failure(error)) } else { completion(.success(())) }
+        })
     }
 
     static func fetch(
@@ -111,20 +158,17 @@ enum PhotoRepository {
                     let photoReference = albumReference
                         .collection("photos")
                         .document(photo.id)
-                    var photoData: [String: Any] = [
+                    var data: [String: Any] = [
                         "imagePath": photo.imagePath,
                         "capturedAt": Timestamp(date: photo.input.capturedAt),
-                        "takenBy": takenBy,
-                        "isFirst": photo.id == firstPhotoID
+                        "postedAt": FieldValue.serverTimestamp(),
+                        "postedByUID": takenBy,
+                        "isFirstMeeting": photo.id == firstPhotoID
                     ]
-                    if let goodPoint = photo.input.goodPoint?
-                        .trimmingCharacters(in: .whitespacesAndNewlines),
-                       !goodPoint.isEmpty,
-                       goodPoint.count <= 12 {
-                    } else {
-                        photoData["goodPoints"] = [String: String]()
+                    if let word = photo.input.word, !word.isEmpty {
+                        data["goodPoints"] = [takenBy: word]
                     }
-                    transaction.setData(photoData, forDocument: photoReference)
+                    transaction.setData(data, forDocument: photoReference)
                 }
 
                 return firstPhotoID
@@ -143,55 +187,4 @@ enum PhotoRepository {
         })
     }
 
-    static func addGoodPoint(
-        _ text: String,
-        to photoID: String,
-        in albumID: String,
-        writtenByUID: String,
-        completion: @escaping FirestoreRepository.Completion<Void>
-    ) {
-        guard Firebase.auth.currentUser?.uid == writtenByUID else {
-            completion(.failure(FirestoreRepositoryError.notCurrentUser))
-            return
-        }
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, trimmed.count <= 12 else {
-            completion(.failure(FirestoreRepositoryError.invalidGoodPoint))
-            return
-        }
-
-        let albumReference = Firebase.db.collection("albums").document(albumID)
-        let photoReference = albumReference.collection("photos").document(photoID)
-        Firebase.db.runTransaction({ transaction, errorPointer -> Any? in
-            do {
-                let albumSnapshot = try transaction.getDocument(albumReference)
-                guard albumSnapshot.exists,
-                      let memberUIDs = albumSnapshot.data()?["memberUIDs"] as? [String],
-                      memberUIDs.contains(writtenByUID) else {
-                    throw FirestoreRepositoryError.notAlbumMember
-                }
-                let photoSnapshot = try transaction.getDocument(photoReference)
-                guard photoSnapshot.exists else {
-                    throw FirestoreRepositoryError.photoNotFound
-                }
-                let goodPoints = photoSnapshot.data()?["goodPoints"] as? [String: String] ?? [:]
-                guard goodPoints[writtenByUID] == nil else {
-                    throw FirestoreRepositoryError.goodPointAlreadyExists
-                }
-                transaction.updateData([
-                    "goodPoints.\(writtenByUID)": trimmed
-                ], forDocument: photoReference)
-                return nil
-            } catch {
-                errorPointer?.pointee = error as NSError
-                return nil
-            }
-        }, completion: { _, error in
-            if let error {
-                completion(.failure(error))
-            } else {
-                completion(.success(()))
-            }
-        })
-    }
 }

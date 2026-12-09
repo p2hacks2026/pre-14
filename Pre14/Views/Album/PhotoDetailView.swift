@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// 04 写真の詳細（Figma「05 写真の詳細」）。左右にめくって、いいところを1人1つ書ける。
+/// 写真の詳細（Figma「05〜07 写真の詳細」）。左右にめくって、「！ 相手のいいところ」「¡ 自分のいいところ」を見る。自分のいいところは1回だけ書ける。
 struct PhotoDetailView: View {
     let friendID: String
     let startPhotoID: String
     @EnvironmentObject private var friends: FriendsStore
-    @EnvironmentObject private var profileStore: ProfileStore
+    @EnvironmentObject private var store: ProfileStore
     @Environment(\.dismiss) private var dismiss
     @State private var selectedID: String
     @State private var showComposer = false
@@ -33,24 +33,22 @@ struct PhotoDetailView: View {
             ScreenBackground(glows: GlowPreset.home)
 
             if let friend, let photo = current {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Spacing.s12) {
                     topBar
                     pager
                     meta(photo, friend: friend)
                     goodPoints(photo, friend: friend)
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
+                .padding(.horizontal, Spacing.screen)
+                .padding(.top, Spacing.s8)
             }
         }
-        .safeAreaInset(edge: .bottom) { commentButton }
+        .safeAreaInset(edge: .bottom) { writeButton }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showComposer) {
             GoodPointComposerView { text in
-                if let myUID = profileStore.uid {
-                    friends.addGoodPoint(text, photoID: selectedID, friendID: friendID, myUID: myUID)
-                }
+                friends.addMyWord(text, photoID: selectedID, friendID: friendID, myUID: store.uid)
             }
             .presentationDetents([.height(320)])
             .appSheetStyle()
@@ -74,7 +72,7 @@ struct PhotoDetailView: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(Color.appText)
+                    .foregroundStyle(Color.textMain)
                     .frame(width: 44, height: 44)
                     .glassBackground(Circle())
             }
@@ -86,7 +84,7 @@ struct PhotoDetailView: View {
             ForEach(photos) { photo in
                 PhotoThumb(photo: photo, cornerRadius: Radius.card)
                     .overlay(alignment: .topLeading) {
-                        if photo.isFirst { PhotoChip(text: "はじめまして").padding(12) }
+                        if photo.isFirstMeeting { PhotoChip(text: "はじめまして").padding(Spacing.s12) }
                     }
                     .tag(photo.id)
             }
@@ -99,9 +97,9 @@ struct PhotoDetailView: View {
                 Spacer()
                 arrow("chevron.right", enabled: index < photos.count - 1) { move(1) }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, Spacing.s8)
         }
-        .overlay(alignment: .bottom) { dots.padding(.bottom, 12) }
+        .overlay(alignment: .bottom) { dots.padding(.bottom, Spacing.s12) }
     }
 
     private func arrow(_ systemName: String, enabled: Bool, action: @escaping () -> Void) -> some View {
@@ -111,10 +109,10 @@ struct PhotoDetailView: View {
     }
 
     private var dots: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Spacing.s4) {
             ForEach(photos.indices.prefix(8), id: \.self) { dot in
                 Circle()
-                    .fill(dot == index ? Color.appAccent : Color.appText.opacity(0.4))
+                    .fill(dot == index ? Color.accent : Color.textMain.opacity(0.4))
                     .frame(width: 8, height: 8)
             }
         }
@@ -128,40 +126,42 @@ struct PhotoDetailView: View {
 
     private func meta(_ photo: AlbumPhoto, friend: Friend) -> some View {
         let days = max(0, (Calendar.current.dateComponents([.day], from: friend.metAt, to: photo.takenAt).day ?? 0) + 1)
-        return HStack(spacing: 8) {
+        return HStack(spacing: Spacing.s8) {
             Text(Self.dateFormat.string(from: photo.takenAt))
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.appText)
+                .textStyle(.bodyEmphasis)
+                .foregroundStyle(Color.textMain)
             Text("出会って\(days)日目")
-                .font(.system(size: 12))
-                .foregroundStyle(Color.appTextSub)
+                .textStyle(.caption)
+                .foregroundStyle(Color.textSub)
         }
     }
 
+    /// 自分が書いた言葉（！＝相手の、いいところを見つけた）。
+    private func mine(_ photo: AlbumPhoto) -> String? { photo.word }
+    private func theirs(_ photo: AlbumPhoto) -> String? { photo.friendWord }
+
     private func goodPoints(_ photo: AlbumPhoto, friend: Friend) -> some View {
-        VStack(spacing: 10) {
-            if let myUID = profileStore.uid {
-                if let text = photo.goodPoints[myUID] {
-                    PhotoGoodPointCard(name: "あなたのいいところ", initial: "", colors: (0xFF9B8E, 0xE9E4DA), text: text)
-                }
-                if let friendUID = friend.uid, let text = photo.goodPoints[friendUID] {
-                    PhotoGoodPointCard(name: "\(friend.name) のいいところ", initial: friend.initial, colors: (friend.colors.from, 0xE9E4DA), text: text)
-                }
+        VStack(alignment: .leading, spacing: Spacing.gap) {
+            if let text = mine(photo) {
+                GoodPointCard(mark: .found, title: "\(friend.name) のいいところ", text: text)
+            }
+            if let text = theirs(photo) {
+                GoodPointCard(mark: .foundBy, title: "あなたのいいところ", text: text)
             }
         }
     }
 
     @ViewBuilder
-    private var commentButton: some View {
-        if let photo = current, let myUID = profileStore.uid, photo.goodPoints[myUID] == nil {
-            VStack(spacing: 6) {
-                GlassPillButton(title: "いいところを書く") { showComposer = true }
-                Text("いいところは写真ごとに1人1つ書けます")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color.appTextSub)
+    private var writeButton: some View {
+        if let photo = current, mine(photo) == nil {
+            VStack(spacing: Spacing.s8) {
+                AppButton(title: "いいところを書く", style: .glass) { showComposer = true }
+                Text("いいところは1枚につき1つ、書けます")
+                    .textStyle(.captionSmall)
+                    .foregroundStyle(Color.textSub)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
+            .padding(.horizontal, Spacing.screen)
+            .padding(.bottom, Spacing.s8)
         }
     }
 
@@ -177,55 +177,67 @@ struct PhotoDetailView: View {
     }
 }
 
-/// 写真に付く、名前入りのいいところ。
-struct PhotoGoodPointCard: View {
-    let name: String
-    let initial: String
-    let colors: (UInt32, UInt32)
+/// いいところのカード（Figma: 写真の詳細の「！ 〜のいいところ」「¡ 〜のいいところ」）。
+struct GoodPointCard: View {
+    let mark: Mark
+    let title: String
     let text: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                AvatarView(initial: initial, colors: colors, size: 28)
-                Text(name)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color.appTextSub)
-            }
-            Text(text)
-                .font(.system(size: 17))
-                .foregroundStyle(Color.appText)
+        VStack(alignment: .leading, spacing: Spacing.s8) {
+            Text("\(mark.symbol) \(title)")
+                .textStyle(.label)
+                .foregroundStyle(Color.textSub)
+            WordChip(text: text)
         }
-        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassBackground(RoundedRectangle(cornerRadius: 16))
     }
 }
 
-/// 写真に相手のいいところを1件書くシート。
+/// 23 いいところを書く（Figma「23 いいところを書く」）。下から出るシート。1枚につき1つ・12文字まで。
 struct GoodPointComposerView: View {
     let onSend: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
 
+    private static let suggestions = ["やさしい", "おもしろい", "あたたかい", "かっこいい", "ていねい", "たのしい"]
+
+    private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Spacing.gap) {
             Text("いいところを書く")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Color.appText)
-                .padding(.top, 20)
-            Text("相手へのいいところは、写真ごとに1つ書けます")
-                .font(.system(size: 12))
-                .foregroundStyle(Color.appTextSub)
+                .textStyle(.headline)
+                .foregroundStyle(Color.textMain)
+                .padding(.top, Spacing.s20)
+            InputField(label: "", placeholder: "相手のいいところ", text: $text, maxLength: 12)
 
-            InputField(label: "", placeholder: "例：やさしい", text: $text, maxLength: 12)
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                Text("みんながよく使う")
+                    .textStyle(.caption)
+                    .foregroundStyle(Color.textSub)
+                HStack(spacing: Spacing.s8) {
+                    ForEach(Self.suggestions.prefix(3), id: \.self) { word in
+                        Button { text = word } label: { WordChip(text: word) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                HStack(spacing: Spacing.s8) {
+                    ForEach(Self.suggestions.suffix(3), id: \.self) { word in
+                        Button { text = word } label: { WordChip(text: word) }
+                            .buttonStyle(.plain)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            PrimaryButton(title: "送る", isEnabled: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
-                onSend(text)
+            AppButton(title: "完了") {
+                onSend(trimmed)
                 dismiss()
             }
+            .disabled(trimmed.isEmpty)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Spacing.screen)
     }
 }

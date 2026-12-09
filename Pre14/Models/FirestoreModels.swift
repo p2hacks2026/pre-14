@@ -123,8 +123,10 @@ struct Photo: Identifiable {
     let id: String
     let imagePath: String
     let capturedAt: Date
-    let takenBy: String
-    let isFirst: Bool
+    let postedAt: Date
+    let postedByUID: String
+    let isFirstMeeting: Bool
+    /// 書いた人のUID → いいところ（12文字まで）。
     let goodPoints: [String: String]
 
     init(document: DocumentSnapshot) throws {
@@ -135,33 +137,40 @@ struct Photo: Identifiable {
         guard let capturedAt = (data["capturedAt"] as? Timestamp)?.dateValue() else {
             throw FirestoreModelError.invalidField("capturedAt", documentPath: document.reference.path)
         }
-        guard let takenBy = data["takenBy"] as? String else {
-            throw FirestoreModelError.invalidField("takenBy", documentPath: document.reference.path)
+        guard let postedAt = (data["postedAt"] as? Timestamp)?.dateValue() else {
+            throw FirestoreModelError.invalidField("postedAt", documentPath: document.reference.path)
         }
-        guard let isFirst = data["isFirst"] as? Bool else {
-            throw FirestoreModelError.invalidField("isFirst", documentPath: document.reference.path)
+        guard let postedByUID = data["postedByUID"] as? String else {
+            throw FirestoreModelError.invalidField("postedByUID", documentPath: document.reference.path)
+        }
+        guard let isFirstMeeting = data["isFirstMeeting"] as? Bool else {
+            throw FirestoreModelError.invalidField("isFirstMeeting", documentPath: document.reference.path)
         }
         let goodPoints = (data["goodPoints"] as? [String: String]) ?? [:]
 
         self.id = document.documentID
         self.imagePath = imagePath
         self.capturedAt = capturedAt
-        self.takenBy = takenBy
-        self.isFirst = isFirst
+        self.postedAt = postedAt
+        self.postedByUID = postedByUID
+        self.isFirstMeeting = isFirstMeeting
         self.goodPoints = goodPoints
     }
 }
 
 struct PhotoUploadInput {
+    /// 写真のID。端末内の写真と同じIDで送る（指定しなければ自動で決める）。
+    var id: String?
     let jpegData: Data
     let capturedAt: Date
-    let goodPoint: String?
+    /// 撮った人が書いたいいところ。`goodPoints[自分のUID]` に入る。
+    var word: String?
 }
 
 struct PhotoSubmissionReceipt {
     let photoID: String
     let imagePath: String
-    let isFirst: Bool
+    let isFirstMeeting: Bool
 }
 
 private enum FirestoreModelError: LocalizedError {
