@@ -10,7 +10,6 @@
 		13127946F980DF6A5C60CAE0 /* PhotoThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A53DE3C9EEF3FC34862E4B12 /* PhotoThumbnail.swift */; };
 		14F23D0AFF240FCF43F71C64 /* AppButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4AC69BABE9EC3984895FAC /* AppButton.swift */; };
 		156B7BBF42139BB50AED3AD9 /* UserProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D277176656DCF5AA9F4F5E41 /* UserProfileRepository.swift */; };
-		15E49057C266076E3C1ECBB8 /* CommentRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053D4B23070F2FD310FD1F18 /* CommentRepository.swift */; };
 		19FCD11CB50A72D04F4D88EE /* FirestoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9994E5276799EC8AC593BB2 /* FirestoreModels.swift */; };
 		370AAE7402519852BA89FE2C /* InputField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A6A887CBC13051C2F26043 /* InputField.swift */; };
 		3B189D2E8791DB6D073EA793 /* AddButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95233E3228CB430A3EC3228B /* AddButton.swift */; };
@@ -64,7 +63,6 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		053D4B23070F2FD310FD1F18 /* CommentRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentRepository.swift; sourceTree = "<group>"; };
 		10601E06CCF97FA12FD1E5DB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		1AFDF253569251FBB92885C4 /* DesignTokensPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokensPreview.swift; sourceTree = "<group>"; };
 		2448280F62E4F920ECF68131 /* FirebaseServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseServices.swift; sourceTree = "<group>"; };
@@ -198,7 +196,6 @@
 			isa = PBXGroup;
 			children = (
 				4BDA773CD43DBDC936409BCA /* AlbumRepository.swift */,
-				053D4B23070F2FD310FD1F18 /* CommentRepository.swift */,
 				EDD6CF05258A5B7CB51E558F /* FirestoreRepository.swift */,
 				94666426D01C8902C218CA3C /* FirestoreRepositoryError.swift */,
 				E38A862DE9EA7AB9D636EC03 /* PhotoRepository.swift */,
@@ -378,7 +375,6 @@
 				5009C89B12891C708EFE7010 /* WordChip.swift in Sources */,
 				0B4D055CC22534B1C66BEE21 /* WordBubble.swift in Sources */,
 				D626042A07190DDAEACDA195 /* Mark.swift in Sources */,
-				15E49057C266076E3C1ECBB8 /* CommentRepository.swift in Sources */,
 				E330D5AD4F0CA59EF43F7433 /* ComponentsPreview.swift in Sources */,
 				5B723D030CF12BBF043C6188 /* ContentView.swift in Sources */,
 				A8412156DD2E2917253E49DB /* DesignTokensPreview.swift in Sources */,
