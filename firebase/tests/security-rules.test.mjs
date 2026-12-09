@@ -465,6 +465,51 @@ describe('user profile access', () => {
   });
 });
 
+describe('public ID case-insensitive uniqueness', () => {
+  it('rejects the same ID in a different case, and lets the owner change only the case', async () => {
+    const memberDb = testEnvironment.authenticatedContext('member-a').firestore();
+    await assertSucceeds(
+      runTransaction(memberDb, async (transaction) => {
+        transaction.set(doc(memberDb, 'publicIDs', 'member-a'), { uid: 'member-a' });
+        transaction.set(doc(memberDb, 'users', 'member-a'), {
+          name: 'Member A',
+          publicID: 'Member-A',
+        });
+      }),
+    );
+
+    // 別の人は、大文字・小文字を変えても同じIDを取れない
+    const outsiderDb = testEnvironment.authenticatedContext('outsider').firestore();
+    await assertFails(
+      runTransaction(outsiderDb, async (transaction) => {
+        transaction.set(doc(outsiderDb, 'publicIDs', 'member-a'), { uid: 'outsider' });
+        transaction.set(doc(outsiderDb, 'users', 'outsider'), {
+          name: 'Outsider',
+          publicID: 'MEMBER-A',
+        });
+      }),
+    );
+    // 検索キーは小文字だけ。大文字のキーは作れない
+    await assertFails(
+      runTransaction(outsiderDb, async (transaction) => {
+        transaction.set(doc(outsiderDb, 'publicIDs', 'MEMBER-A'), { uid: 'outsider' });
+        transaction.set(doc(outsiderDb, 'users', 'outsider'), {
+          name: 'Outsider',
+          publicID: 'MEMBER-A',
+        });
+      }),
+    );
+
+    // 本人は、同じIDの大文字・小文字だけを変えられる（検索キーは同じ）
+    await assertSucceeds(
+      setDoc(doc(memberDb, 'users', 'member-a'), {
+        name: 'Member A',
+        publicID: 'member-a',
+      }),
+    );
+  });
+});
+
 describe('invite and icon access', () => {
   it('allows invite creation, token reads, and a single recipient acceptance', async () => {
     const inviterDb = testEnvironment.authenticatedContext('member-a').firestore();
