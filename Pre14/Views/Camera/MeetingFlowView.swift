@@ -38,7 +38,7 @@ struct MeetingFlowView: View {
         case .greeting(let image):
             GreetingView(image: image, friendName: friendName) { greeting in
                 friends.sendFirstPhoto(image, greeting: greeting, to: friendID, myUID: profileStore.uid)
-                invites.openAlbumID = friendID
+                invites.openFriendID = friendID
                 dismiss()
             }
         }
