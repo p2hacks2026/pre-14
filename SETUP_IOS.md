@@ -94,3 +94,9 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 2. Firebaseコンソールの同じプロジェクトに、そのIDでiOSアプリを追加し、`GoogleService-Info.plist` をダウンロードして `Pre14/App/` に置く。
 3. Google CloudのAPIキーの「アプリケーションの制限」に、そのIDを追加する。
 4. Xcodeを開き直し、Signing & Capabilities で Bundle Identifier が自分用の値になっていることを確認して実機で実行する。
+
+## ホーム v2（Figma Prototype v2「01 ホーム」）
+
+- ホームは、上に自分のカード（押すとMy）、区切り線、「友達 N人」と友達カード（押すと友達との写真）、下に「カメラで撮る」。部品は `Pre14/DesignSystem/Components/` の `MyCard`・`FriendCard`・`AppButton(.outline)` を使う。
+- 「カメラで撮る」は、カメラ（ライブラリなし）→ 写真の確認 → 誰と撮った？（友達を1人選ぶ）→ その友達との写真。
+- ！¡の数は `Friend.found` / `Friend.foundBy`。いいところのデータ（`goodPoints`）ができるまでは0で、サンプルの友達だけ値が入っている。自分のカードの数は、友達ごとの数の合計。

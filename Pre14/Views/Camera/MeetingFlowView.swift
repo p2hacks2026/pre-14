@@ -52,6 +52,8 @@ struct MeetCameraView: View {
     var caption = "2人で写って、はじめましての1枚を撮ろう"
     /// true なら、撮影枠に「はじめまして」の枠（CameraFrame）を重ねる。写真への焼き込みは、確認画面で「完了」を押したときに行う。
     var showsFrame = false
+    /// false なら「ライブラリ」ボタンを出さない（v2: 写真はアプリのカメラで撮ったものだけ）。
+    var allowsLibrary = true
     let onCaptured: (UIImage) -> Void
     let onClose: () -> Void
     @StateObject private var camera = CameraModel()
@@ -123,13 +125,17 @@ struct MeetCameraView: View {
 
     private var controls: some View {
         HStack {
-            PhotosPicker(selection: $pickerItem, matching: .images) {
-                Text("ライブラリ")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(Color.appText)
-                    .padding(.horizontal, 16)
-                    .frame(height: 34)
-                    .glassBackground(Capsule())
+            if allowsLibrary {
+                PhotosPicker(selection: $pickerItem, matching: .images) {
+                    Text("ライブラリ")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(Color.appText)
+                        .padding(.horizontal, 16)
+                        .frame(height: 34)
+                        .glassBackground(Capsule())
+                }
+            } else {
+                Color.clear.frame(width: 44, height: 44)
             }
             Spacer()
             Button { camera.capture() } label: {
