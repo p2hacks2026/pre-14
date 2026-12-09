@@ -16,6 +16,7 @@ import {
   runTransaction,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
 } from 'firebase/firestore';
 import {
@@ -270,7 +271,34 @@ describe('album Firestore access', () => {
       }),
     );
 
+    const goodPointID = '00000000-0000-0000-0000-000000000020';
+    await assertSucceeds(
+      runTransaction(db, async (transaction) => {
+        transaction.update(doc(db, 'albums', albumId), {
+          lastUpdatedAt: serverTimestamp(),
+        });
+        transaction.set(doc(db, 'albums', albumId, 'photos', goodPointID), {
+          ...photoData,
+          imagePath: `albums/${albumId}/photos/${goodPointID}.jpg`,
+          postedAt: serverTimestamp(),
+          goodPoints: { 'member-a': 'あ'.repeat(12) },
+        });
+      }),
+    );
+
     const invalidCases = [
+      {
+        id: '00000000-0000-0000-0000-000000000021',
+        goodPoints: { 'member-b': 'やさしい' },
+      },
+      {
+        id: '00000000-0000-0000-0000-000000000022',
+        goodPoints: { 'member-a': 'あ'.repeat(13) },
+      },
+      {
+        id: '00000000-0000-0000-0000-000000000023',
+        goodPoints: { 'member-a': '' },
+      },
       {
         id: '00000000-0000-0000-0000-000000000009',
         imagePath: `albums/${albumId}/other/00000000-0000-0000-0000-000000000009.jpg`,
@@ -300,6 +328,25 @@ describe('album Firestore access', () => {
         }),
       );
     }
+  });
+});
+
+describe('goodPoints update on an existing photo', () => {
+  const photoRef = (uid) =>
+    doc(testEnvironment.authenticatedContext(uid).firestore(), 'albums', albumId, 'photos', photoId);
+
+  it('lets each member add only their own word, once', async () => {
+    await assertSucceeds(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'やさしい' }));
+    await assertSucceeds(updateDoc(photoRef('member-b'), { 'goodPoints.member-b': 'おもしろい' }));
+    await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'かきなおし' }));
+  });
+
+  it('rejects other keys, other members, outsiders, and bad lengths', async () => {
+    await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-b': 'やさしい' }));
+    await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': '' }));
+    await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'あ'.repeat(13) }));
+    await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'やさしい', caption: 'x' }));
+    await assertFails(updateDoc(photoRef('outsider'), { 'goodPoints.outsider': 'やさしい' }));
   });
 });
 

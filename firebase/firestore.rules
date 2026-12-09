@@ -172,7 +172,7 @@ service cloud.firestore {
         function validPhoto(data) {
           return data.keys().hasOnly([
               'imagePath', 'capturedAt', 'postedAt', 'postedByUID', 'isFirstMeeting',
-              'subjectUID', 'caption'
+              'subjectUID', 'caption', 'goodPoints'
             ])
             && data.keys().hasAll([
               'imagePath', 'capturedAt', 'postedAt', 'postedByUID', 'isFirstMeeting'
@@ -193,12 +193,27 @@ service cloud.firestore {
               || data.caption == null
               || (data.caption is string
                 && data.caption.size() > 0
-                && data.caption.size() <= 12));
+                && data.caption.size() <= 12))
+            && (!('goodPoints' in data)
+              || (data.goodPoints is map
+                && data.goodPoints.keys().hasOnly([request.auth.uid])
+                && data.goodPoints[request.auth.uid] is string
+                && data.goodPoints[request.auth.uid].size() > 0
+                && data.goodPoints[request.auth.uid].size() <= 12));
         }
 
         allow get, list: if isAlbumMember(albumId);
         allow create: if isAlbumMember(albumId) && validPhoto(request.resource.data);
-        allow update, delete: if false;
+        // 更新は goodPoints だけ。自分のUIDの欄を、まだ書いていないときに1回だけ足せる（1〜12文字）。
+        allow update: if isAlbumMember(albumId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['goodPoints'])
+          && request.resource.data.goodPoints is map
+          && request.resource.data.goodPoints.diff(resource.data.get('goodPoints', {})).affectedKeys().hasOnly([request.auth.uid])
+          && !(request.auth.uid in resource.data.get('goodPoints', {}))
+          && request.resource.data.goodPoints[request.auth.uid] is string
+          && request.resource.data.goodPoints[request.auth.uid].size() > 0
+          && request.resource.data.goodPoints[request.auth.uid].size() <= 12;
+        allow delete: if false;
 
         match /comments/{commentId} {
           function validComment(data) {

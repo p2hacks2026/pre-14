@@ -22,7 +22,7 @@ enum PhotoRepository {
         }
 
         let pendingPhotos = photos.map { photo in
-            let photoID = UUID().uuidString.lowercased()
+            let photoID = photo.id ?? UUID().uuidString.lowercased()
             return PhotoUploadTask(
                 id: photoID,
                 input: photo,
@@ -56,6 +56,21 @@ enum PhotoRepository {
                 }
             }
         }
+    }
+
+    /// 既存の写真に、自分のいいところを1つ足す（`goodPoints[自分のUID]` だけを更新）。
+    static func addGoodPoint(
+        _ word: String,
+        photoID: String,
+        in albumID: String,
+        byUID uid: String,
+        completion: @escaping FirestoreRepository.Completion<Void>
+    ) {
+        Firebase.db.collection("albums").document(albumID)
+            .collection("photos").document(photoID)
+            .updateData(["goodPoints.\(uid)": word]) { error in
+                if let error { completion(.failure(error)) } else { completion(.success(())) }
+            }
     }
 
     static func fetch(
@@ -111,13 +126,17 @@ enum PhotoRepository {
                     let photoReference = albumReference
                         .collection("photos")
                         .document(photo.id)
-                    transaction.setData([
+                    var data: [String: Any] = [
                         "imagePath": photo.imagePath,
                         "capturedAt": Timestamp(date: photo.input.capturedAt),
                         "postedAt": FieldValue.serverTimestamp(),
                         "postedByUID": postedByUID,
                         "isFirstMeeting": photo.id == firstPhotoID
-                    ], forDocument: photoReference)
+                    ]
+                    if let word = photo.input.word, !word.isEmpty {
+                        data["goodPoints"] = [postedByUID: word]
+                    }
+                    transaction.setData(data, forDocument: photoReference)
                 }
 
                 return firstPhotoID
