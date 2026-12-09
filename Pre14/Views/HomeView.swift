@@ -61,8 +61,8 @@ struct HomeView: View {
             MyView()
         }
         .fullScreenCover(isPresented: $showCamera) {
-            HomeCameraFlow { friendID, image in
-                friends.addPhoto(image, to: friendID, myUID: store.uid)
+            PhotoWordFlow { friendID, image, word in
+                friends.addPhoto(image, to: friendID, myUID: store.uid, word: word)
                 path = [.album(friendID)]   // 足した写真が見えるように、友達との写真を開く
             }
         }
@@ -139,102 +139,6 @@ struct HomeView: View {
 }
 
 // MARK: - カメラで撮る（16 → 17 → 17b）
-
-/// ホームの「カメラで撮る」。カメラ（16）→ 写真の確認（17）→ 誰と撮った？（17b）。選んだら `onPicked` に渡して閉じる。
-private struct HomeCameraFlow: View {
-    let onPicked: (String, UIImage) -> Void
-    @Environment(\.dismiss) private var dismiss
-
-    private enum Step {
-        case camera
-        case confirm(UIImage)
-        case pick(UIImage)
-    }
-
-    @State private var step = Step.camera
-
-    var body: some View {
-        switch step {
-        case .camera:
-            MeetCameraView(
-                caption: "友達と一緒に写真を撮ろう",
-                allowsLibrary: false,
-                onCaptured: { step = .confirm($0) },
-                onClose: { dismiss() }
-            )
-        case .confirm(let image):
-            PhotoConfirmView(
-                image: image,
-                onRetake: { step = .camera },
-                onDone: { step = .pick($0) }
-            )
-        case .pick(let image):
-            FriendPickerView(
-                onBack: { step = .confirm(image) },
-                onPick: { friendID in
-                    onPicked(friendID, image)
-                    dismiss()
-                }
-            )
-        }
-    }
-}
-
-/// 17b 誰と撮った？。友達を1人選ぶ。
-private struct FriendPickerView: View {
-    let onBack: () -> Void
-    let onPick: (String) -> Void
-    @EnvironmentObject private var friends: FriendsStore
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            Color.base.ignoresSafeArea()
-
-            VStack(spacing: Spacing.s16) {
-                ZStack {
-                    Text("誰と撮った？")
-                        .textStyle(.headline)
-                        .foregroundStyle(Color.textMain)
-                    HStack {
-                        IconButton(systemName: AppIcon.back.symbolName, label: "戻る", action: onBack)
-                        Spacer()
-                    }
-                }
-                Text("一緒に写っている友達を選んでください")
-                    .textStyle(.callout)
-                    .foregroundStyle(Color.textMain)
-                    .padding(.bottom, Spacing.s16)
-
-                ScrollView {
-                    VStack(spacing: Spacing.gap) {
-                        ForEach(friends.friends) { friend in
-                            Button { onPick(friend.id) } label: {
-                                HStack(spacing: Spacing.s16) {
-                                    Avatar(initial: friend.initial, size: 40)
-                                    VStack(alignment: .leading, spacing: Spacing.s4) {
-                                        Text(friend.name)
-                                            .textStyle(.headline)
-                                            .foregroundStyle(Color.textMain)
-                                        Text("@\(friend.publicID)")
-                                            .textStyle(.caption)
-                                            .foregroundStyle(Color.textSub)
-                                    }
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(.horizontal, Spacing.s16)
-                                .frame(maxWidth: .infinity, minHeight: 76)
-                                .glassCard()
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-            .padding(.horizontal, Spacing.screen)
-            .padding(.top, Spacing.s8)
-        }
-    }
-}
 
 #Preview {
     HomeView()

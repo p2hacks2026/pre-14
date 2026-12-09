@@ -163,14 +163,28 @@ struct PhotoConfirmView: View {
     let showsFrame: Bool
     let onRetake: () -> Void
     let onDone: (UIImage) -> Void
+    /// 渡すと、相手のいいところ（12文字まで）を入力する欄を出す（Figma 17・17c）。入力するまで「完了」は押せない。
+    let onDoneWithWord: ((UIImage, String) -> Void)?
     @State private var image: UIImage
+    @State private var word = ""
+
+    static let wordLimit = 12
+
+    private var trimmedWord: String { word.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// showsFrame が true のときは、枠を重ねて見せる。回転しても枠は回らず、「完了」で写真に焼き込む。
-    init(image: UIImage, showsFrame: Bool = false, onRetake: @escaping () -> Void, onDone: @escaping (UIImage) -> Void) {
+    init(
+        image: UIImage,
+        showsFrame: Bool = false,
+        onRetake: @escaping () -> Void,
+        onDone: @escaping (UIImage) -> Void = { _ in },
+        onDoneWithWord: ((UIImage, String) -> Void)? = nil
+    ) {
         _image = State(initialValue: image)
         self.showsFrame = showsFrame
         self.onRetake = onRetake
         self.onDone = onDone
+        self.onDoneWithWord = onDoneWithWord
     }
 
     var body: some View {
@@ -204,15 +218,35 @@ struct PhotoConfirmView: View {
                     .scaledToFit()
                     .frame(maxWidth: .infinity)
                     .overlay { if showsFrame { CameraFrameOverlay() } }
-                Text("向きがちがうときは「回転」で直せます")
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color.appText)
-                    .padding(.top, 12)
+                    .overlay(alignment: .bottomLeading) {
+                        if onDoneWithWord != nil, !trimmedWord.isEmpty {
+                            WordChip(text: trimmedWord, mark: .found, size: .small)
+                                .padding(Spacing.s12)
+                        }
+                    }
+                if onDoneWithWord != nil {
+                    VStack(spacing: Spacing.s8) {
+                        InputField(label: "", placeholder: "例：やさしい", text: $word, maxLength: Self.wordLimit)
+                        Text("相手のいいところを1つ書こう（\(Self.wordLimit)文字まで）")
+                            .textStyle(.caption)
+                            .foregroundStyle(Color.textMain)
+                    }
+                    .padding(.horizontal, Spacing.screen)
+                    .padding(.top, Spacing.s16)
+                } else {
+                    Text("向きがちがうときは「回転」で直せます")
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.appText)
+                        .padding(.top, 12)
+                }
                 Spacer(minLength: 0)
 
                 HStack(spacing: 12) {
                     GlassPillButton(title: "やり直す", action: onRetake)
-                    PrimaryButton(title: "完了") { onDone(showsFrame ? image.withCameraFrame() : image) }
+                    PrimaryButton(title: "完了", isEnabled: onDoneWithWord == nil || !trimmedWord.isEmpty) {
+                        let finished = showsFrame ? image.withCameraFrame() : image
+                        if let onDoneWithWord { onDoneWithWord(finished, trimmedWord) } else { onDone(finished) }
+                    }
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
@@ -296,6 +330,116 @@ struct RadioMark: View {
             if isOn { Circle().fill(Color.appAccent).padding(2) }
         }
         .frame(width: 24, height: 24)
+    }
+}
+
+// MARK: - 16〜17b 撮ってから、いいところを書く流れ
+
+/// カメラ（16）→ 写真の確認でいいところを入力（17・17c）→（友達が決まっていなければ）誰と撮った？（17b）。
+/// - `friendID` を渡す（友達のページの＋）：その友達に決まっているので、「誰と撮った？」は出さない。
+/// - 渡さない（ホームの「カメラで撮る」）：写真の確認のあとで友達を選ぶ。
+/// 写真の入手はアプリのカメラだけ（ライブラリなし）。選び終えたら `onFinished` に渡して閉じる。
+struct PhotoWordFlow: View {
+    var friendID: String? = nil
+    var caption = "友達と一緒に写真を撮ろう"
+    let onFinished: (String, UIImage, String) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    private enum Step {
+        case camera
+        case confirm(UIImage)
+        case pick(UIImage, String)
+    }
+
+    @State private var step = Step.camera
+
+    var body: some View {
+        switch step {
+        case .camera:
+            MeetCameraView(
+                caption: caption,
+                allowsLibrary: false,
+                onCaptured: { step = .confirm($0) },
+                onClose: { dismiss() }
+            )
+        case .confirm(let image):
+            PhotoConfirmView(
+                image: image,
+                onRetake: { step = .camera },
+                onDoneWithWord: { finished, word in
+                    if let friendID {
+                        onFinished(friendID, finished, word)
+                        dismiss()
+                    } else {
+                        step = .pick(finished, word)
+                    }
+                }
+            )
+        case .pick(let image, let word):
+            FriendPickerView(
+                onBack: { step = .confirm(image) },
+                onPick: { id in
+                    onFinished(id, image, word)
+                    dismiss()
+                }
+            )
+        }
+    }
+}
+
+/// 17b 誰と撮った？。友達を1人選ぶ。
+private struct FriendPickerView: View {
+    let onBack: () -> Void
+    let onPick: (String) -> Void
+    @EnvironmentObject private var friends: FriendsStore
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            Color.base.ignoresSafeArea()
+
+            VStack(spacing: Spacing.s16) {
+                ZStack {
+                    Text("誰と撮った？")
+                        .textStyle(.headline)
+                        .foregroundStyle(Color.textMain)
+                    HStack {
+                        IconButton(systemName: AppIcon.back.symbolName, label: "戻る", action: onBack)
+                        Spacer()
+                    }
+                }
+                Text("一緒に写っている友達を選んでください")
+                    .textStyle(.callout)
+                    .foregroundStyle(Color.textMain)
+                    .padding(.bottom, Spacing.s16)
+
+                ScrollView {
+                    VStack(spacing: Spacing.gap) {
+                        ForEach(friends.friends) { friend in
+                            Button { onPick(friend.id) } label: {
+                                HStack(spacing: Spacing.s16) {
+                                    Avatar(initial: friend.initial, size: 40)
+                                    VStack(alignment: .leading, spacing: Spacing.s4) {
+                                        Text(friend.name)
+                                            .textStyle(.headline)
+                                            .foregroundStyle(Color.textMain)
+                                        Text("@\(friend.publicID)")
+                                            .textStyle(.caption)
+                                            .foregroundStyle(Color.textSub)
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, Spacing.s16)
+                                .frame(maxWidth: .infinity, minHeight: 76)
+                                .glassCard()
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, Spacing.screen)
+            .padding(.top, Spacing.s8)
+        }
     }
 }
 

@@ -21,9 +21,12 @@ struct AlbumPhoto: Identifiable, Equatable {
     var milestone: String?
     var friendComment: String?
     var myComment: String?
+    /// 撮るときに、相手について書いた「いいところ」（！・12文字まで）。端末内だけで、まだ相手には届かない。
+    /// 2人分を持つ形（`goodPoints`）はNotionで決まっていないので、いまは自分が書いた1つだけ。
+    var word: String?
 
     static func == (lhs: AlbumPhoto, rhs: AlbumPhoto) -> Bool {
-        lhs.id == rhs.id && lhs.myComment == rhs.myComment && lhs.friendComment == rhs.friendComment
+        lhs.id == rhs.id && lhs.myComment == rhs.myComment && lhs.friendComment == rhs.friendComment && lhs.word == rhs.word
     }
 }
 
