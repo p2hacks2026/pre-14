@@ -53,8 +53,8 @@ struct AlbumView: View {
         .toolbar(.hidden, for: .navigationBar)
         .fullScreenCover(isPresented: $showAddPhoto) {
             if let friend = friends.friend(id: friendID) {
-                FriendCameraFlow(friend: friend) { image in
-                    friends.addPhoto(image, to: friendID, myUID: store.uid)
+                PhotoWordFlow(friendID: friend.id, caption: "\(friend.name) と撮ります") { id, image, word in
+                    friends.addPhoto(image, to: id, myUID: store.uid, word: word)
                 }
             }
         }

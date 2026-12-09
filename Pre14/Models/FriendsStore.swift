@@ -156,7 +156,7 @@ final class FriendsStore: ObservableObject {
     }
 
     /// 写真を足す（Figma 15〜18 の流れの最後）。撮った順に後ろへ足す（先頭は「はじめましての1枚」のまま）。
-    func addPhoto(_ image: UIImage, to friendID: String, myUID: String?) {
+    func addPhoto(_ image: UIImage, to friendID: String, myUID: String?, word: String? = nil) {
         guard let index = friends.firstIndex(where: { $0.id == friendID }) else { return }
         let now = Date()
         let friend = friends[index]
@@ -164,9 +164,11 @@ final class FriendsStore: ObservableObject {
             id: UUID().uuidString.lowercased(),
             colors: friend.colors, image: image, takenAt: now,
             isFirstMeeting: friend.photos.isEmpty,
-            milestone: friend.milestoneLabel(at: now)
+            milestone: friend.milestoneLabel(at: now),
+            word: word
         )
         friends[index].photos.append(photo)
+        if word != nil { friends[index].found += 1 }   // 「！ 見つけた」に数える（端末内だけの数）
         friends[index].lastUpdatedAt = now
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
