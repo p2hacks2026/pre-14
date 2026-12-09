@@ -111,13 +111,17 @@ enum PhotoRepository {
                     let photoReference = albumReference
                         .collection("photos")
                         .document(photo.id)
-                    transaction.setData([
+                    var data: [String: Any] = [
                         "imagePath": photo.imagePath,
                         "capturedAt": Timestamp(date: photo.input.capturedAt),
                         "postedAt": FieldValue.serverTimestamp(),
                         "postedByUID": postedByUID,
                         "isFirstMeeting": photo.id == firstPhotoID
-                    ], forDocument: photoReference)
+                    ]
+                    if let word = photo.input.word, !word.isEmpty {
+                        data["goodPoints"] = [postedByUID: word]
+                    }
+                    transaction.setData(data, forDocument: photoReference)
                 }
 
                 return firstPhotoID

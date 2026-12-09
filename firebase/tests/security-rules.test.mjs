@@ -270,7 +270,34 @@ describe('album Firestore access', () => {
       }),
     );
 
+    const goodPointID = '00000000-0000-0000-0000-000000000020';
+    await assertSucceeds(
+      runTransaction(db, async (transaction) => {
+        transaction.update(doc(db, 'albums', albumId), {
+          lastUpdatedAt: serverTimestamp(),
+        });
+        transaction.set(doc(db, 'albums', albumId, 'photos', goodPointID), {
+          ...photoData,
+          imagePath: `albums/${albumId}/photos/${goodPointID}.jpg`,
+          postedAt: serverTimestamp(),
+          goodPoints: { 'member-a': 'あ'.repeat(12) },
+        });
+      }),
+    );
+
     const invalidCases = [
+      {
+        id: '00000000-0000-0000-0000-000000000021',
+        goodPoints: { 'member-b': 'やさしい' },
+      },
+      {
+        id: '00000000-0000-0000-0000-000000000022',
+        goodPoints: { 'member-a': 'あ'.repeat(13) },
+      },
+      {
+        id: '00000000-0000-0000-0000-000000000023',
+        goodPoints: { 'member-a': '' },
+      },
       {
         id: '00000000-0000-0000-0000-000000000009',
         imagePath: `albums/${albumId}/other/00000000-0000-0000-0000-000000000009.jpg`,

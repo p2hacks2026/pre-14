@@ -132,7 +132,10 @@ struct HomeView: View {
     private func reload() {
         store.withUID { result in
             if case .success(let uid) = result {
-                Task { @MainActor in friends.reload(myUID: uid) }
+                Task { @MainActor in
+                    friends.reload(myUID: uid)
+                    for friend in friends.friends { friends.loadPhotos(friendID: friend.id, myUID: uid) }
+                }
             }
         }
     }

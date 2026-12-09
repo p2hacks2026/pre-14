@@ -133,3 +133,8 @@ firebase deploy --only firestore:rules,storage --project <project-id>
 - ホームの「カメラで撮る」は、カメラ → 写真の確認 → 誰と撮った？。友達のページの＋は、友達が決まっているので「誰と撮った？」を出さない（Figma 17c）。どちらも `PhotoWordFlow`（`MeetingFlowView.swift`）。写真の入手はカメラだけで、ライブラリは出さない。
 - 書いた言葉は `AlbumPhoto.word` に入り、`Friend.found`（！の数）が1増える。どちらも端末内だけで、相手には届かない（`goodPoints` の形がNotionで決まったら置き換える）。
 - 招待後の「はじめましてカメラ」とアイコン写真の変更は、これまでどおり（言葉の欄なし）。
+
+## 写真といいところの送信・読み込み
+- 撮った写真は、「完了」でStorage（`albums/{album}/photos/{id}.jpg`）に上げ、`photos` に登録する。書いたいいところは `goodPoints[自分のUID]`（12文字まで）に入る。
+- アルバムを開いたとき、ホームを読み込み直したときに、`photos` を読み、端末にない写真をStorageから落とす。相手が書いた言葉は `friendWord` になる。
+- 送れなかったときは「送れませんでした」と出す。Storage（Blazeプラン）の作成とルールの公開が済んでいる必要がある（`firebase deploy --only firestore:rules,storage`）。

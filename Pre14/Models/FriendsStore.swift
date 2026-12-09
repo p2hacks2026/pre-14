@@ -7,6 +7,8 @@ import SwiftUI
 @MainActor
 final class FriendsStore: ObservableObject {
     @Published private(set) var friends: [Friend] = []
+    /// 写真を送れなかったときのメッセージ（画面で出したら nil に戻す）。
+    @Published var sendError: String?
 
     private let hiddenKey = "hiddenAlbumIDs"
     private let defaults: UserDefaults
@@ -172,9 +174,70 @@ final class FriendsStore: ObservableObject {
         friends[index].lastUpdatedAt = now
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
-        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now)], to: friendID, postedByUID: myUID) { result in
-            if case .failure(let error) = result { print("写真の投稿に失敗: \(error)") }
+        let localID = photo.id
+        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now, word: word)], to: friendID, postedByUID: myUID) { [weak self] result in
+            Task { @MainActor in
+                switch result {
+                case .failure(let error):
+                    print("写真の投稿に失敗: \(error)")
+                    self?.sendError = "写真を送れませんでした。通信を確認して、もう一度撮ってください。"
+                case .success(let receipts):
+                    // 端末内のIDをFirestore側にそろえる（読み込み直したときに二重にならないように）
+                    guard let receipt = receipts.first, let self,
+                          let f = self.friends.firstIndex(where: { $0.id == friendID }),
+                          let p = self.friends[f].photos.firstIndex(where: { $0.id == localID }) else { return }
+                    self.friends[f].photos[p].id = receipt.photoID
+                    self.friends[f].photos[p].isFirstMeeting = receipt.isFirstMeeting
+                }
+            }
         }
+    }
+
+    /// アルバムの写真と、2人が書いたいいところをFirestore／Storageから読み込み、端末にない写真を足す。
+    func loadPhotos(friendID: String, myUID: String) {
+        guard AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-") else { return }
+        FirestoreRepository.fetchPhotos(in: friendID) { [weak self] result in
+            guard case .success(let remote) = result else {
+                if case .failure(let error) = result { print("写真の読み込みに失敗: \(error)") }
+                return
+            }
+            for photo in remote {
+                let mine = photo.goodPoints[myUID]
+                let theirs = photo.goodPoints.first { $0.key != myUID }?.value
+                Task { @MainActor in self?.applyRemote(photo, mine: mine, theirs: theirs, friendID: friendID) }
+            }
+        }
+    }
+
+    private func applyRemote(_ photo: Photo, mine: String?, theirs: String?, friendID: String) {
+        guard let f = friends.firstIndex(where: { $0.id == friendID }) else { return }
+        if let p = friends[f].photos.firstIndex(where: { $0.id == photo.id }) {
+            friends[f].photos[p].word = mine
+            friends[f].photos[p].friendWord = theirs
+            return
+        }
+        PhotoStorageRepository.download(imagePath: photo.imagePath) { [weak self] result in
+            guard case .success(let data) = result, let image = UIImage(data: data) else { return }
+            Task { @MainActor in
+                guard let self, let f = self.friends.firstIndex(where: { $0.id == friendID }),
+                      !self.friends[f].photos.contains(where: { $0.id == photo.id }) else { return }
+                var local = AlbumPhoto(
+                    id: photo.id, colors: self.friends[f].colors, image: image, takenAt: photo.capturedAt,
+                    isFirstMeeting: photo.isFirstMeeting, word: mine
+                )
+                local.friendWord = theirs
+                self.friends[f].photos.append(local)
+                self.recountFound(friendIndex: f)
+            }
+        }
+    }
+
+    /// ！＝自分が書いた数、¡＝相手が書いた数。
+    private func recountFound(friendIndex f: Int) {
+        let photos = friends[f].photos
+        friends[f].found = photos.filter { $0.word != nil }.count
+        friends[f].foundBy = photos.filter { $0.friendWord != nil }.count
+        friends[f].receivedWords = photos.compactMap(\.friendWord)
     }
 
     /// 1枚につき1回だけ書ける。すでに書いていたら何もしない。
