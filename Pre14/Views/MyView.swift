@@ -12,7 +12,7 @@ struct MyView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isEditing = false
     @State private var showPhotoList = false
-    @State private var shareItem: ShareItem?
+    @State private var inviteLink: InviteLink?
     @State private var isPreparingInvite = false
     @State private var inviteError: String?
 
@@ -55,14 +55,15 @@ struct MyView: View {
             .overlay(alignment: .top) { topBar }
         }
         .sheet(isPresented: $isEditing) {
-            OnboardingView(mode: .edit, profile: profile) { isEditing = false }
+            OnboardingView(mode: .edit, profile: profile, onSaved: { isEditing = false }, onClose: { isEditing = false })
         }
         .fullScreenCover(isPresented: $showPhotoList) {
             NavigationStack { MyPhotoListView() }
         }
-        .sheet(item: $shareItem) { item in
-            ShareSheet(items: item.items)
-                .presentationDetents([.medium, .large])
+        .sheet(item: $inviteLink) { link in
+            ShareProfileSheet(url: link.url)
+                .presentationDetents([.height(360)])
+                .appSheet()
         }
     }
 
@@ -145,7 +146,7 @@ struct MyView: View {
                     switch created {
                     case .success(let token):
                         if let url = InviteRepository.url(for: token) {
-                            shareItem = ShareItem(items: [InviteShareSource(url: url)])
+                            inviteLink = InviteLink(url: url)
                             finishInvite(error: nil)
                         } else {
                             finishInvite(error: "招待リンクを作れませんでした")
@@ -161,6 +162,47 @@ struct MyView: View {
     private func finishInvite(error: String?) {
         isPreparingInvite = false
         inviteError = error
+    }
+}
+
+struct InviteLink: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+/// 22 共有（Figma「22 AirDrop（共有シート）」）。「AirDropで送る」と「リンクをコピー」だけ。
+/// AirDropは相手の一覧をアプリから作れないので、押すとAirDropだけに絞った標準シートを出す。
+struct ShareProfileSheet: View {
+    let url: URL
+    @Environment(\.dismiss) private var dismiss
+    @State private var showAirDrop = false
+    @State private var copied = false
+
+    var body: some View {
+        VStack(spacing: Spacing.gap) {
+            Text("共有")
+                .textStyle(.headline)
+                .foregroundStyle(Color.textMain)
+            Text("AirDropで、近くの友達にプロフィールを送れます")
+                .textStyle(.caption)
+                .foregroundStyle(Color.textSub)
+                .multilineTextAlignment(.center)
+                .padding(.bottom, Spacing.s8)
+
+            AppButton(title: "AirDropで送る", style: .primary) { showAirDrop = true }
+            AppButton(title: copied ? "コピーしました" : "リンクをコピー", style: .glass) {
+                UIPasteboard.general.string = InviteShareSource.message(for: url)
+                copied = true
+            }
+            AppButton(title: "閉じる", style: .glass) { dismiss() }
+        }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.top, Spacing.s24)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .sheet(isPresented: $showAirDrop) {
+            ShareSheet(items: [InviteShareSource(url: url)], excludedActivityTypes: UIActivity.ActivityType.allExceptAirDrop)
+                .presentationDetents([.medium, .large])
+        }
     }
 }
 

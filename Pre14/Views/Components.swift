@@ -261,12 +261,25 @@ struct PhotoThumb: View {
 /// iOS標準の共有シート。AirDropは、ここから選んで送る。
 struct ShareSheet: UIViewControllerRepresentable {
     let items: [Any]
+    /// 出さない送り先。nil なら全部出す。
+    var excludedActivityTypes: [UIActivity.ActivityType]?
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
+        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        controller.excludedActivityTypes = excludedActivityTypes
+        return controller
     }
 
     func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+
+extension UIActivity.ActivityType {
+    /// AirDrop以外の送り先。共有シートをAirDropだけにしたいときに `excludedActivityTypes` へ渡す。
+    static let allExceptAirDrop: [UIActivity.ActivityType] = [
+        .message, .mail, .copyToPasteboard, .addToReadingList, .assignToContact, .print,
+        .saveToCameraRoll, .markupAsPDF, .openInIBooks, .postToFacebook, .postToTwitter,
+        .postToWeibo, .postToVimeo, .postToFlickr, .postToTencentWeibo,
+    ]
 }
 
 struct ShareItem: Identifiable {
