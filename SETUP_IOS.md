@@ -45,7 +45,7 @@ users/{uid}
   location: String | null
   bio: String | null
 
-publicIDs/{publicID}
+publicIDs/{小文字にした publicID}
   uid: String
 
 invites/{token}
@@ -78,8 +78,8 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 
 - 友達の追加は、AirDropで送る招待リンク `pre14://invite?token=XXXX`（`token` は `invites` のドキュメントID）。「My」の共有ボタンで招待を作り、iOS標準の共有シートから送る。AirDropにはリンクだけ、メッセージなどには誘い文つきで渡す（`InviteShareSource`）。受け取った側でリンクを開くと、`InviteRepository.accept` で招待を使い、`createOrGetAlbum` で2人のアルバムができ、「はじめましてカメラ」に進む。URLスキーム `pre14` は `project.yml` の `info` で登録している（`Config/Pre14-Info.plist` は `xcodegen generate` が作る）。
 - `pairKey`はUIDを昇順に並べ、各UIDをUTF-8バイト長付きで連結した文字列のSHA-256。2人の順序によらず同じIDになる。
-- `users/{uid}`の`uid`はFirebase AuthのUID。画面表示用の`publicID`とは別で、公開IDは5〜20文字の英数字・ピリオド・アンダースコア・ハイフンを使い、大文字小文字を区別する。Firestore予約形式の`__...__`は使用できない。
-- `publicIDs/{publicID}`は公開IDからUIDを引くための対応表。公開IDの設定・変更はトランザクションで一意性を確保し、変更時に以前の公開IDを解放する。
+- `users/{uid}`の`uid`はFirebase AuthのUID。画面表示用の`publicID`とは別で、公開IDは5〜20文字の英数字・ピリオド・アンダースコア・ハイフンを使い、大文字小文字は区別せず重複を判定する（表示は入力したまま）。Firestore予約形式の`__...__`は使用できない。
+- `publicIDs/{publicID}`は小文字にそろえた公開IDからUIDを引くための対応表。公開IDの設定・変更はトランザクションで一意性を確保し、変更時に以前の公開IDを解放する。
 - `zodiacSign`、`mbti`、`location`、`bio`は任意項目。所在地はGPSではなく、ユーザーが入力した地域名を保存する。
 - 写真はFirebase Storageの`albums/{pairKey}/photos/{photoID}.jpg`に保存し、FirestoreにはダウンロードURLではなく`imagePath`を保存する。
 - アイコン写真は長い辺512pxに縮めて、Firebase Storageの`users/{uid}/icon.jpg`に上書きで保存し、ダウンロードURLを`users/{uid}`の`iconURL`に入れる。アルバムの写真と同じく、`AppConfig.photoUploadEnabled`が`true`のときだけ上げる（`false`の間は端末内だけ）。

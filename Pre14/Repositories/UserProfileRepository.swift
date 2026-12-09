@@ -45,7 +45,7 @@ enum UserProfileRepository {
                 let oldPublicID = userSnapshot.data()?["publicID"] as? String
 
                 let newPublicIDReference = profile.publicID.map {
-                    Firebase.db.collection("publicIDs").document($0)
+                    Firebase.db.collection("publicIDs").document(PublicIDPolicy.key(for: $0))
                 }
                 let newPublicIDSnapshot: DocumentSnapshot?
                 if let newPublicIDReference {
@@ -56,8 +56,9 @@ enum UserProfileRepository {
 
                 let oldPublicIDReference: DocumentReference?
                 let oldPublicIDSnapshot: DocumentSnapshot?
-                if let oldPublicID, oldPublicID != profile.publicID {
-                    let reference = Firebase.db.collection("publicIDs").document(oldPublicID)
+                if let oldPublicID,
+                   PublicIDPolicy.key(for: oldPublicID) != profile.publicID.map(PublicIDPolicy.key(for:)) {
+                    let reference = Firebase.db.collection("publicIDs").document(PublicIDPolicy.key(for: oldPublicID))
                     oldPublicIDReference = reference
                     oldPublicIDSnapshot = try transaction.getDocument(reference)
                 } else {

@@ -43,6 +43,9 @@
 		EA91709DC60A7E64890FA9CE /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = A158CA4E60DF7CB86FF58C8F /* FirebaseStorage */; };
 		F6662C440DC7CECE396C67FF /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 1CFBB8B24D5E1E7152F4E827 /* FirebaseFirestore */; };
 		F7CCC6BD68352EDC8CDAF6F8 /* CommentBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EED4C10DFB5686819682C9 /* CommentBubble.swift */; };
+		5009C89B12891C708EFE7010 /* WordChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BB78B0834E8756B2770EFB3 /* WordChip.swift */; };
+		0B4D055CC22534B1C66BEE21 /* WordBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDC56EBC97025563B963CC21 /* WordBubble.swift */; };
+		D626042A07190DDAEACDA195 /* Mark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25C7DE459AA49CD412A3D6EE /* Mark.swift */; };
 		AA864536A9735224AE99556A /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB68514FFB5BB272E41DD47E /* AppConfig.swift */; };
 		23C48248D97A0FAB926EAACD /* Friend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BB2C628C091A67590C6B0E9 /* Friend.swift */; };
 		7279BA4390CC8F2C42D98218 /* FriendsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 422F2C7B3A146E60A3231D55 /* FriendsStore.swift */; };
@@ -87,6 +90,9 @@
 		95233E3228CB430A3EC3228B /* AddButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddButton.swift; sourceTree = "<group>"; };
 		99397054DB039AC6941E0C2D /* ComponentsPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComponentsPreview.swift; sourceTree = "<group>"; };
 		A1EED4C10DFB5686819682C9 /* CommentBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentBubble.swift; sourceTree = "<group>"; };
+		7BB78B0834E8756B2770EFB3 /* WordChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordChip.swift; sourceTree = "<group>"; };
+		EDC56EBC97025563B963CC21 /* WordBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordBubble.swift; sourceTree = "<group>"; };
+		25C7DE459AA49CD412A3D6EE /* Mark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mark.swift; sourceTree = "<group>"; };
 		A53DE3C9EEF3FC34862E4B12 /* PhotoThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoThumbnail.swift; sourceTree = "<group>"; };
 		A83F32A5CEC47B7F2401B334 /* Avatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Avatar.swift; sourceTree = "<group>"; };
 		B21CBB19B00AE9E2430B587D /* AppTypography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTypography.swift; sourceTree = "<group>"; };
@@ -152,6 +158,9 @@
 				7E4AC69BABE9EC3984895FAC /* AppButton.swift */,
 				A83F32A5CEC47B7F2401B334 /* Avatar.swift */,
 				A1EED4C10DFB5686819682C9 /* CommentBubble.swift */,
+				7BB78B0834E8756B2770EFB3 /* WordChip.swift */,
+				EDC56EBC97025563B963CC21 /* WordBubble.swift */,
+				25C7DE459AA49CD412A3D6EE /* Mark.swift */,
 				3CA0AACDFEF03D65C92BC544 /* FriendCard.swift */,
 				EE2818283ADB2F04528D24CA /* GlassBackground.swift */,
 				84A6A887CBC13051C2F26043 /* InputField.swift */,
@@ -370,6 +379,9 @@
 				4041A315BE4FCE208FD90DFA /* AppTypography.swift in Sources */,
 				81A859995D01F4018A6333B0 /* Avatar.swift in Sources */,
 				F7CCC6BD68352EDC8CDAF6F8 /* CommentBubble.swift in Sources */,
+				5009C89B12891C708EFE7010 /* WordChip.swift in Sources */,
+				0B4D055CC22534B1C66BEE21 /* WordBubble.swift in Sources */,
+				D626042A07190DDAEACDA195 /* Mark.swift in Sources */,
 				15E49057C266076E3C1ECBB8 /* CommentRepository.swift in Sources */,
 				E330D5AD4F0CA59EF43F7433 /* ComponentsPreview.swift in Sources */,
 				5B723D030CF12BBF043C6188 /* ContentView.swift in Sources */,

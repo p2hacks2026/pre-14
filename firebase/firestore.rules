@@ -52,9 +52,11 @@ service cloud.firestore {
       return !('publicID' in request.resource.data)
         || request.resource.data.publicID == null
         || (
-          existsAfter(/databases/$(database)/documents/publicIDs/$(request.resource.data.publicID))
+          existsAfter(
+            /databases/$(database)/documents/publicIDs/$(request.resource.data.publicID.lower())
+          )
           && getAfter(
-            /databases/$(database)/documents/publicIDs/$(request.resource.data.publicID)
+            /databases/$(database)/documents/publicIDs/$(request.resource.data.publicID.lower())
           ).data.uid == uid
         );
     }
@@ -62,8 +64,11 @@ service cloud.firestore {
     function oldPublicIDReleased() {
       return !('publicID' in resource.data)
         || resource.data.publicID == null
-        || resource.data.publicID == request.resource.data.publicID
-        || !existsAfter(/databases/$(database)/documents/publicIDs/$(resource.data.publicID));
+        || request.resource.data.publicID == null
+        || resource.data.publicID.lower() == request.resource.data.publicID.lower()
+        || !existsAfter(
+          /databases/$(database)/documents/publicIDs/$(resource.data.publicID.lower())
+        );
     }
 
     match /users/{uid} {
@@ -80,19 +85,30 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // 公開IDの検索キーは小文字にそろえ、プロフィールの表示値は入力時の表記を保つ。
     match /publicIDs/{publicID} {
       allow get: if isSignedIn();
       allow list: if false;
       allow create: if isSignedIn()
         && validPublicID(publicID)
+        && publicID == publicID.lower()
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
-        && !exists(/databases/$(database)/documents/publicIDs/$(publicID));
+        && !exists(/databases/$(database)/documents/publicIDs/$(publicID))
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.publicID.lower() == publicID;
       allow update: if isSignedIn()
         && validPublicID(publicID)
+        && publicID == publicID.lower()
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
-        && resource.data.uid == request.auth.uid;
+        && resource.data.uid == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.publicID.lower() == publicID;
       allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
     }
 

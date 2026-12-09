@@ -357,7 +357,7 @@ describe('user profile access', () => {
       const db = context.firestore();
       await setDoc(doc(db, 'users', 'member-a'), {
         name: 'Member A',
-        publicID: 'member-a',
+        publicID: 'Member-A',
       });
       await setDoc(doc(db, 'publicIDs', 'member-a'), { uid: 'member-a' });
     });
@@ -400,7 +400,7 @@ describe('user profile access', () => {
         transaction.set(publicID, { uid: 'member-a' });
         transaction.set(profile, {
           name: 'Member A',
-          publicID: 'member-a',
+          publicID: 'Member-A',
         });
       }),
     );
