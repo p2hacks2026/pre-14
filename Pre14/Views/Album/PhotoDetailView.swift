@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 04 写真の詳細（Figma「05 写真の詳細」）。左右にめくって、コメントを1回だけ書ける。
+/// 04 写真の詳細（Figma「05 写真の詳細」）。左右にめくって、相手のいいところを1つだけ書ける（Figma 23）。
 struct PhotoDetailView: View {
     let friendID: String
     let startPhotoID: String
@@ -36,6 +36,7 @@ struct PhotoDetailView: View {
                     topBar
                     pager
                     meta(photo, friend: friend)
+                    goodPoint(photo, friend: friend)
                     comments(photo, friend: friend)
                     Spacer(minLength: 0)
                 }
@@ -46,11 +47,11 @@ struct PhotoDetailView: View {
         .safeAreaInset(edge: .bottom) { commentButton }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showComposer) {
-            CommentComposerView { text in
-                friends.addMyComment(text, photoID: selectedID, friendID: friendID)
+            GoodPointComposerView(friendName: friend?.name ?? "友達") { word in
+                friends.setMyWord(word, photoID: selectedID, friendID: friendID)
             }
-            .presentationDetents([.height(320)])
-            .appSheetStyle()
+            .presentationDetents([.height(470)])
+            .appSheet()
         }
         .alert("この写真を削除しますか？", isPresented: $showDeleteConfirm) {
             Button("削除", role: .destructive) { deleteCurrent() }
@@ -135,6 +136,19 @@ struct PhotoDetailView: View {
         }
     }
 
+    /// 自分が書いた、相手のいいところ（！）。
+    @ViewBuilder
+    private func goodPoint(_ photo: AlbumPhoto, friend: Friend) -> some View {
+        if let word = photo.word {
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                Text("\(Mark.found.symbol) \(friend.name) のいいところ")
+                    .textStyle(.caption)
+                    .foregroundStyle(Color.textSub)
+                WordChip(text: word)
+            }
+        }
+    }
+
     private func comments(_ photo: AlbumPhoto, friend: Friend) -> some View {
         VStack(spacing: 10) {
             if let text = photo.friendComment {
@@ -148,15 +162,15 @@ struct PhotoDetailView: View {
 
     @ViewBuilder
     private var commentButton: some View {
-        if let photo = current, photo.myComment == nil {
-            VStack(spacing: 6) {
-                GlassPillButton(title: "コメントを書く") { showComposer = true }
-                Text("コメントは1枚につき1回だけ書けます")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Color.appTextSub)
+        if let photo = current, photo.word == nil {
+            VStack(spacing: Spacing.s8) {
+                AppButton(title: "いいところを書く", style: .glass) { showComposer = true }
+                Text("1枚につき、いいところを1つ書けます")
+                    .textStyle(.captionSmall)
+                    .foregroundStyle(Color.textSub)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
+            .padding(.horizontal, Spacing.screen)
+            .padding(.bottom, Spacing.s8)
         }
     }
 
@@ -197,43 +211,131 @@ struct PhotoCommentCard: View {
     }
 }
 
-/// 05 コメントを書く（Figma「23 コメントを書く」）。下から出るシート。
-struct CommentComposerView: View {
+/// 23 いいところを書く（Figma「23 コメントを書く」）。下から出るシート。
+/// 1枚につき1つ・12文字まで。「みんながよく使う」候補を押すか、自分で入力する。
+struct GoodPointComposerView: View {
+    let friendName: String
     let onSend: (String) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var text = ""
-    @FocusState private var focused: Bool
+    @State private var word = ""
+
+    static let wordLimit = 12
+    /// 「みんながよく使う」候補（Figma 23）。
+    static let candidates = ["やさしい", "おもしろい", "オシャレ", "聞き上手", "話しやすい", "がんばりや"]
+
+    private var trimmed: String { word.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        VStack(spacing: 10) {
-            Text("ひと言コメント")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Color.appText)
-                .padding(.top, 20)
-            Text("コメントは1枚につき1回だけ書けます")
-                .font(.system(size: 12))
-                .foregroundStyle(Color.appTextSub)
+        VStack(spacing: Spacing.s8) {
+            Text("\(friendName)のいいところ")
+                .textStyle(.headline)
+                .foregroundStyle(Color.textMain)
+                .padding(.top, Spacing.s24)
+            Text("1枚につき1つまで・\(Self.wordLimit)文字くらいまで")
+                .textStyle(.caption)
+                .foregroundStyle(Color.textSub)
 
-            TextEditor(text: $text)
-                .focused($focused)
-                .scrollContentBackground(.hidden)
-                .font(.system(size: 15))
-                .foregroundStyle(Color.appText)
-                .tint(Color.appAccent)
-                .padding(10)
-                .frame(height: 110)
-                .glassBackground(RoundedRectangle(cornerRadius: 16))
-                .onChange(of: text) { _, value in
-                    if value.count > 100 { text = String(value.prefix(100)) }
+            VStack(alignment: .leading, spacing: Spacing.s12) {
+                Text("この写真のいいところ")
+                    .textStyle(.caption)
+                    .foregroundStyle(Color.textSub)
+                if !trimmed.isEmpty {
+                    selectedChip
                 }
+                InputField(
+                    label: "",
+                    placeholder: "いいところを入力（例：笑顔がすてき）",
+                    text: $word,
+                    maxLength: Self.wordLimit
+                )
+                Text("みんながよく使う")
+                    .textStyle(.caption)
+                    .foregroundStyle(Color.textSub)
+                    .padding(.top, Spacing.s4)
+                GoodPointFlowLayout(spacing: Spacing.s8) {
+                    ForEach(Self.candidates, id: \.self) { candidate in
+                        Button { word = candidate } label: {
+                            candidateChip(candidate)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(Spacing.s16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard()
+            .padding(.top, Spacing.s12)
 
-            PrimaryButton(title: "送る", isEnabled: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
-                onSend(text)
+            Spacer(minLength: 0)
+
+            AppButton(title: "送る") {
+                onSend(trimmed)
                 dismiss()
             }
-            Spacer(minLength: 0)
+            .disabled(trimmed.isEmpty)
+            .padding(.bottom, Spacing.s8)
         }
-        .padding(.horizontal, 20)
-        .onAppear { focused = true }
+        .padding(.horizontal, Spacing.screen)
+    }
+
+    /// いま選んでいる言葉。× で消せる。
+    private var selectedChip: some View {
+        HStack(spacing: Spacing.s8) {
+            Text(trimmed).textStyle(.callout)
+            Button { word = "" } label: {
+                Image(systemName: "xmark")
+                    .imageScale(.small)
+            }
+            .accessibilityLabel("消す")
+        }
+        .foregroundStyle(Color.textMain)
+        .padding(.horizontal, Spacing.s12)
+        .padding(.vertical, Spacing.s8)
+        .background(Color.glassStrong, in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.accent, lineWidth: 1.5))
+    }
+
+    private func candidateChip(_ text: String) -> some View {
+        Text(text)
+            .textStyle(.callout)
+            .foregroundStyle(Color.textMain)
+            .padding(.horizontal, Spacing.s12)
+            .padding(.vertical, Spacing.s8)
+            .background(Color.glass, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.glassStroke, lineWidth: 1))
+    }
+}
+
+/// 子を左から右へ並べ、入りきらなければ次の行へ送る。
+private struct GoodPointFlowLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(in: proposal.width ?? .infinity, subviews: subviews).size
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let result = arrange(in: bounds.width, subviews: subviews)
+        for (index, origin) in result.origins.enumerated() {
+            subviews[index].place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y), proposal: .unspecified)
+        }
+    }
+
+    private func arrange(in width: CGFloat, subviews: Subviews) -> (origins: [CGPoint], size: CGSize) {
+        var origins: [CGPoint] = []
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, maxX: CGFloat = 0
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            origins.append(CGPoint(x: x, y: y))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            maxX = max(maxX, x - spacing)
+        }
+        return (origins, CGSize(width: maxX, height: y + rowHeight))
     }
 }

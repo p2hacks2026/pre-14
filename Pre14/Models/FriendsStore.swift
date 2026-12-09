@@ -177,15 +177,16 @@ final class FriendsStore: ObservableObject {
         }
     }
 
-    /// 1枚につき1回だけ書ける。すでに書いていたら何もしない。
-    func addMyComment(_ text: String, photoID: String, friendID: String) {
+    /// 相手のいいところ（！）を、1枚につき1つだけ書ける。すでに書いていたら何もしない。12文字まで。
+    func setMyWord(_ text: String, photoID: String, friendID: String) {
         guard let f = friends.firstIndex(where: { $0.id == friendID }),
               let p = friends[f].photos.firstIndex(where: { $0.id == photoID }),
-              friends[f].photos[p].myComment == nil else { return }
+              friends[f].photos[p].word == nil else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        friends[f].photos[p].myComment = trimmed
-        // TODO: Firestoreへ保存（写真の投稿が本物になったら CommentRepository を呼ぶ）
+        guard !trimmed.isEmpty, trimmed.count <= 12 else { return }
+        friends[f].photos[p].word = trimmed
+        friends[f].found += 1   // 「！ 見つけた」に数える（端末内だけの数）
+        // TODO: Firestoreへ保存（写真のgoodPointsを更新するルールとRepositoryが要る）
     }
 
     func deletePhoto(photoID: String, friendID: String) {
