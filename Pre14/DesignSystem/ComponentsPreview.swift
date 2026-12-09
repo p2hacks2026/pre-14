@@ -19,10 +19,16 @@ import SwiftUI
 /// | `.glassBackground(_:)`           | `.glassSurface(in:)`                    |
 /// | `.appSheetStyle()`               | `.appSheet()`                           |
 /// | `Color.appText` など             | `Color.textMain` など（AppColors.swift）|
+///
+/// Ver2（！と¡・ガラスのカード版）で足した部品：
+/// `.glassCard()`・`MyCard`・`FriendCard`・`NameAndID`・`Mark`／`MarkCounts`／`MarkHeading`・
+/// `WordBubble`／`WordCluster`・`WordChip`・`AppButton(style: .outline)`・`SmallOutlineButton`・
+/// `InputField(maxLength:)`
 struct ComponentsPreview: View {
     @State private var name = ""
     @State private var filled = "さよ"
     @State private var showSheet = false
+    @State private var word = "やさしい"
 
     var body: some View {
         ZStack {
@@ -37,6 +43,16 @@ struct ComponentsPreview: View {
                         HStack(spacing: Spacing.gap) {
                             AppButton(title: "無効") {}.disabled(true)
                             AppButton(title: "無効", style: .glass) {}.disabled(true)
+                        }
+                        HStack(spacing: Spacing.gap) {
+                            AppButton(title: "カメラで撮る", style: .outline) {}
+                            AppButton(title: "無効", style: .outline) {}.disabled(true)
+                        }
+                    }
+                    section("SmallOutlineButton") {
+                        HStack(spacing: Spacing.gap) {
+                            SmallOutlineButton(title: "プロフィール") {}
+                            SmallOutlineButton(title: "一覧") {}
                         }
                     }
                     section("IconButton / DismissButton") {
@@ -57,6 +73,7 @@ struct ComponentsPreview: View {
                         InputField(label: "名前", placeholder: "名前を入れてね", text: $name)
                         InputField(label: "名前（入力済み）", text: $filled)
                         InputField(label: "名前（無効）", text: $filled).disabled(true)
+                        InputField(label: "", placeholder: "相手のいいところ", text: $word, maxLength: 12)
                     }
                     section("CommentBubble") {
                         CommentBubble(text: "また会おうね！", side: .friend)
@@ -82,8 +99,38 @@ struct ComponentsPreview: View {
                             .init(title: "MBTI", value: ""),
                         ])
                     }
-                    section("FriendCard") {
-                        FriendCard(name: "さよ", caption: "出会って42日・写真12枚", onAdd: {})
+                    section("MyCard / FriendCard（Ver2 のガラスのカード）") {
+                        MyCard(name: "なお", userID: "nao0701", found: 24, foundBy: 18)
+                        FriendCard(name: "たく", userID: "Taky68", found: 8, foundBy: 12)
+                    }
+                    section("Mark（！と¡）") {
+                        MarkCounts(found: 8, foundBy: 12).foregroundStyle(Color.textMain)
+                        HStack {
+                            VStack(alignment: .leading, spacing: Spacing.s4) {
+                                MarkHeading(mark: .found, count: 24)
+                                MarkHeading(mark: .foundBy, count: 18)
+                            }
+                            Spacer()
+                            SmallOutlineButton(title: "一覧") {}
+                        }
+                    }
+                    section("WordBubble / WordCluster") {
+                        HStack(spacing: Spacing.s8) {
+                            WordBubble(word: "聞き上手")
+                            WordBubble(word: "笑顔がすてき")
+                            WordBubble(word: "やさしい", friendName: "さよ")
+                        }
+                        WordCluster(words: ["話しやすい", "聞き上手", "がんばりや", "笑顔がすてき", "オシャレ", "おもしろい", "やさしい"])
+                    }
+                    section("WordChip") {
+                        VStack(alignment: .leading, spacing: Spacing.s8) {
+                            Text("\(Mark.found.symbol) さよ のいいところ").textStyle(.caption).foregroundStyle(Color.textSub)
+                            WordChip(text: "やさしい")
+                        }
+                        PhotoThumbnail(size: 160)
+                            .overlay(alignment: .bottomLeading) {
+                                WordChip(text: "やさしい", mark: .foundBy, size: .small).padding(Spacing.s8)
+                            }
                     }
                     section("MilestoneLabel") {
                         MilestoneLabel(label: "出会って1か月", date: "11/24")
