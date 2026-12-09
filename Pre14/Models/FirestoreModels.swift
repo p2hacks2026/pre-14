@@ -183,6 +183,8 @@ struct PhotoComment: Identifiable {
 }
 
 struct PhotoUploadInput {
+    /// 写真のID。端末内の写真と同じIDで送る（指定しなければ自動で決める）。
+    var id: String?
     let jpegData: Data
     let capturedAt: Date
     /// 撮った人が書いたいいところ。`goodPoints[自分のUID]` に入る。

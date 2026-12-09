@@ -11,6 +11,9 @@ final class FriendsStore: ObservableObject {
     @Published var sendError: String?
 
     private let hiddenKey = "hiddenAlbumIDs"
+    private let hiddenPhotosKey = "hiddenPhotoIDs"
+    private var lastPhotoLoad: [String: Date] = [:]
+    private static let photoLoadInterval: TimeInterval = 60
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -175,19 +178,20 @@ final class FriendsStore: ObservableObject {
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
         let localID = photo.id
-        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now, word: word)], to: friendID, postedByUID: myUID) { [weak self] result in
+        FirestoreRepository.postPhotos([PhotoUploadInput(id: localID, jpegData: jpeg, capturedAt: now, word: word)], to: friendID, postedByUID: myUID) { [weak self] result in
             Task { @MainActor in
                 switch result {
                 case .failure(let error):
                     print("写真の投稿に失敗: \(error)")
+                    // 失敗した写真は端末内から外す（撮り直したときに重複しないように）
+                    if let self, let f = self.friends.firstIndex(where: { $0.id == friendID }),
+                       let p = self.friends[f].photos.firstIndex(where: { $0.id == localID }) {
+                        if self.friends[f].photos[p].word != nil { self.friends[f].found = max(0, self.friends[f].found - 1) }
+                        self.friends[f].photos.remove(at: p)
+                    }
                     self?.sendError = "写真を送れませんでした。通信を確認して、もう一度撮ってください。"
-                case .success(let receipts):
-                    // 端末内のIDをFirestore側にそろえる（読み込み直したときに二重にならないように）
-                    guard let receipt = receipts.first, let self,
-                          let f = self.friends.firstIndex(where: { $0.id == friendID }),
-                          let p = self.friends[f].photos.firstIndex(where: { $0.id == localID }) else { return }
-                    self.friends[f].photos[p].id = receipt.photoID
-                    self.friends[f].photos[p].isFirstMeeting = receipt.isFirstMeeting
+                case .success:
+                    break   // 端末内の写真は最初からFirestoreと同じIDなので、入れ替えは要らない
                 }
             }
         }
@@ -196,6 +200,9 @@ final class FriendsStore: ObservableObject {
     /// アルバムの写真と、2人が書いたいいところをFirestore／Storageから読み込み、端末にない写真を足す。
     func loadPhotos(friendID: String, myUID: String) {
         guard AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-") else { return }
+        // 通信量を抑える：同じアルバムは、前の読み込みから1分あけてから読む
+        if let last = lastPhotoLoad[friendID], Date().timeIntervalSince(last) < Self.photoLoadInterval { return }
+        lastPhotoLoad[friendID] = Date()
         FirestoreRepository.fetchPhotos(in: friendID) { [weak self] result in
             guard case .success(let remote) = result else {
                 if case .failure(let error) = result { print("写真の読み込みに失敗: \(error)") }
@@ -210,7 +217,8 @@ final class FriendsStore: ObservableObject {
     }
 
     private func applyRemote(_ photo: Photo, mine: String?, theirs: String?, friendID: String) {
-        guard let f = friends.firstIndex(where: { $0.id == friendID }) else { return }
+        guard let f = friends.firstIndex(where: { $0.id == friendID }),
+              !hiddenPhotoIDs.contains(photo.id) else { return }
         if let p = friends[f].photos.firstIndex(where: { $0.id == photo.id }) {
             friends[f].photos[p].word = mine
             friends[f].photos[p].friendWord = theirs
@@ -254,6 +262,8 @@ final class FriendsStore: ObservableObject {
     func deletePhoto(photoID: String, friendID: String) {
         guard let f = friends.firstIndex(where: { $0.id == friendID }) else { return }
         friends[f].photos.removeAll { $0.id == photoID }
+        // Firestore／Storageの削除ができるまでは、この端末で非表示にして、読み込み直しで戻らないようにする
+        defaults.set(Array(hiddenPhotoIDs.union([photoID])), forKey: hiddenPhotosKey)
         // TODO: Firestore／Storageからも削除（削除用のRepositoryは未実装）
     }
 
@@ -276,6 +286,8 @@ final class FriendsStore: ObservableObject {
             defaults.set(Array(hiddenAlbumIDs.union([id])), forKey: hiddenKey)
         }
     }
+
+    private var hiddenPhotoIDs: Set<String> { Set(defaults.stringArray(forKey: hiddenPhotosKey) ?? []) }
 
     private var hiddenAlbumIDs: Set<String> { Set(defaults.stringArray(forKey: hiddenKey) ?? []) }
 

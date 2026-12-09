@@ -22,7 +22,7 @@ enum PhotoRepository {
         }
 
         let pendingPhotos = photos.map { photo in
-            let photoID = UUID().uuidString.lowercased()
+            let photoID = photo.id ?? UUID().uuidString.lowercased()
             return PhotoUploadTask(
                 id: photoID,
                 input: photo,
