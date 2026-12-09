@@ -51,6 +51,8 @@ struct Friend: Identifiable, Equatable {
     var found = 0
     /// ¡ 見つけられた数（この友達が書いてくれた、自分のいいところ）。
     var foundBy = 0
+    /// この友達がもらった言葉（友達のプロフィールに丸で並べる）。データができるまでは空で、サンプルだけ値あり。
+    var receivedWords: [String] = []
 
     var initial: String { String(name.prefix(1)) }
 
@@ -60,9 +62,11 @@ struct Friend: Identifiable, Equatable {
 
     var subtitle: String { "出会って\(daysSinceMet)日・写真\(photos.count)枚" }
 
-    /// アルバム上部のグリッドに出す写真（先頭が大きいカード、続く4枚が小さいカード）。
-    var heroPhoto: AlbumPhoto? { photos.first }
-    var topTiles: [AlbumPhoto] { Array(photos.dropFirst().prefix(4)) }
+    /// 撮った日時の古い順に並べた写真（友達との写真・写真の詳細で使う）。
+    var photosOldestFirst: [AlbumPhoto] { photos.sorted { $0.takenAt < $1.takenAt } }
+
+    /// いちばん古い1枚（ホームの友達カードの左に出す「最初の写真」）。
+    var heroPhoto: AlbumPhoto? { photos.min { $0.takenAt < $1.takenAt } }
 
     /// 足した写真を、どの節目にまとめるか（出会った日からの経過で決める）。
     /// 節目ラベルの本実装（Notion「2人のアルバム：節目ラベル」）ができたら、そちらに置き換える。
@@ -75,27 +79,6 @@ struct Friend: Identifiable, Equatable {
         default: return "出会って\(days / 365)年"
         }
     }
-
-    /// 節目ごとのまとまり（上のグリッドに出した写真は含めない）。
-    var milestoneSections: [MilestoneSection] {
-        var sections: [MilestoneSection] = []
-        for photo in photos.dropFirst(5) {
-            guard let label = photo.milestone else { continue }
-            if let index = sections.firstIndex(where: { $0.label == label }) {
-                sections[index].photos.append(photo)
-            } else {
-                sections.append(MilestoneSection(label: label, date: photo.takenAt, photos: [photo]))
-            }
-        }
-        return sections
-    }
-}
-
-struct MilestoneSection: Identifiable {
-    var id: String { label }
-    let label: String
-    let date: Date
-    var photos: [AlbumPhoto]
 }
 
 extension Friend {
@@ -129,13 +112,16 @@ extension Friend {
         return [
             Friend(id: "sample-sayo", uid: nil, name: "さよ", publicID: "sayo0000", location: "札幌市", zodiacSign: "うお座", mbti: "INFP",
                    bio: "水族館に行きたい", colors: GradientPair(from: 0x2E5A7A, to: 0xFF9B8E), metAt: day(42),
-                   photos: photos(12, seed: 0, metDaysAgo: 42), lastUpdatedAt: day(1), found: 5, foundBy: 7),
+                   photos: photos(12, seed: 0, metDaysAgo: 42), lastUpdatedAt: day(1), found: 5, foundBy: 7,
+                   receivedWords: ["話しやすい", "聞き上手", "がんばりや", "笑顔がすてき", "オシャレ", "おもしろい", "やさしい"]),
             Friend(id: "sample-yui", uid: nil, name: "ゆい", publicID: "yui_1818", location: "函館市", zodiacSign: "しし座", mbti: "ENFJ",
                    bio: "カフェ巡りが好き", colors: GradientPair(from: 0x7C5A8F, to: 0xFF6B5E), metAt: day(18),
-                   photos: photos(5, seed: 2, metDaysAgo: 18), lastUpdatedAt: day(3), found: 5, foundBy: 7),
+                   photos: photos(5, seed: 2, metDaysAgo: 18), lastUpdatedAt: day(3), found: 5, foundBy: 7,
+                   receivedWords: ["やさしい", "おもしろい", "オシャレ", "聞き上手", "笑顔がすてき"]),
             Friend(id: "sample-taku", uid: nil, name: "たく", publicID: "taku.03", location: "", zodiacSign: "", mbti: "",
                    bio: "", colors: GradientPair(from: 0x1F3B57, to: 0x5FA8D3), metAt: day(3),
-                   photos: photos(2, seed: 4, metDaysAgo: 3), lastUpdatedAt: day(3), found: 8, foundBy: 12),
+                   photos: photos(2, seed: 4, metDaysAgo: 3), lastUpdatedAt: day(3), found: 8, foundBy: 12,
+                   receivedWords: ["話しやすい", "聞き上手", "がんばりや", "笑顔がすてき", "オシャレ", "おもしろい", "やさしい"]),
         ]
     }
 }

@@ -70,11 +70,11 @@ struct HomeView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { reload() }
         }
-        // 招待を受けて、はじめましての写真を送り終えたら、そのアルバムを開く
-        .onChange(of: invites.openAlbumID) { _, id in
+        // 招待を受けて「友達と交換」を出し終えたら、その友達のプロフィールを開く
+        .onChange(of: invites.openFriendID) { _, id in
             guard let id else { return }
-            path = [.album(id)]
-            invites.openAlbumID = nil
+            path = [.friendProfile(id)]
+            invites.openFriendID = nil
         }
     }
 

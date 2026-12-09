@@ -67,6 +67,8 @@ albums/{pairKey}/photos/{photoID}
   postedAt: Timestamp
   postedByUID: String
   isFirstMeeting: Bool
+  subjectUID: String | null
+  caption: String | null
 
 albums/{pairKey}/photos/{photoID}/comments/{commentID}
   postedByUID: String
@@ -74,7 +76,7 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
   postedAt: Timestamp
 ```
 
-- 友達の追加は、AirDropで送る招待リンク `pre14://invite?token=XXXX`（`token` は `invites` のドキュメントID）。「My」の共有ボタンで招待を作り、iOS標準の共有シートから送る。AirDropにはリンクだけ、メッセージなどには誘い文つきで渡す（`InviteShareSource`）。受け取った側でリンクを開くと、`InviteRepository.accept` で招待を使い、`createOrGetAlbum` で2人のアルバムができ、「はじめましてカメラ」に進む。URLスキーム `pre14` は `project.yml` の `info` で登録している（`Config/Pre14-Info.plist` は `xcodegen generate` が作る）。
+- 友達の追加は、AirDropで送る招待リンク `pre14://invite?token=XXXX`（`token` は `invites` のドキュメントID）。「My」の共有ボタンで招待を作り、iOS標準の共有シートから送る。AirDropにはリンクだけ、メッセージなどには誘い文つきで渡す（`InviteShareSource`）。受け取った側でリンクを開くと、`InviteRepository.accept` で招待を使い、`createOrGetAlbum` で2人のアルバムができる。そのあと「◯◯と交換しました」を約1.5秒出して、その友達のプロフィールを開く（Prototype v2。以前の「はじめましてカメラ」への移動はやめた）。URLスキーム `pre14` は `project.yml` の `info` で登録している（`Config/Pre14-Info.plist` は `xcodegen generate` が作る）。
 - `pairKey`はUIDを昇順に並べ、各UIDをUTF-8バイト長付きで連結した文字列のSHA-256。2人の順序によらず同じIDになる。
 - `users/{uid}`の`uid`はFirebase AuthのUID。画面表示用の`publicID`とは別で、公開IDは5〜20文字の英数字・ピリオド・アンダースコア・ハイフンを使い、大文字小文字は区別せず重複を判定する（表示は入力したまま）。Firestore予約形式の`__...__`は使用できない。
 - `publicIDs/{publicID}`は小文字にそろえた公開IDからUIDを引くための対応表。公開IDの設定・変更はトランザクションで一意性を確保し、変更時に以前の公開IDを解放する。
@@ -84,8 +86,26 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 - `lastUpdatedAt`はアルバム作成時は`null`とし、写真登録時だけサーバー時刻に更新する。コメント投稿時は更新しない。
 - 写真の複数投稿は、選択順の配列で`postPhotos`に渡す（1回につき最大499枚）。全画像のアップロード後、Firestoreトランザクションで写真群を登録し、`firstPhotoID`が未設定なら選択順の先頭を初回写真にする。同時投稿では先にトランザクションが確定した投稿群が初回になる。アップロードまたは登録に失敗した場合は、その投稿群を登録せず、アップロード済み画像の削除も試みる。
 - カメラ撮影と写真ライブラリ選択のどちらも、JPEGデータと撮影日時を`postPhotos`へ渡す。同じFirestore登録処理を使う。
+- はじめまして写真が初めて登録されるとき、`firstPhotoID`と`metAt`を同じトランザクションで設定し、`metAt`にはその写真の`capturedAt`を保存する。以降の写真投稿では`metAt`は変更しない。
+- 写真の`subjectUID`は写っている相手のUIDで、アルバムメンバーのうち投稿者以外を指定する。`caption`は任意のひと言で、最大12文字。古い写真では両フィールドを省略できる。
+- コメント本文は空でない1〜2000文字。写真の`imagePath`は`albums/{pairKey}/photos/{photoID}.jpg`と一致させる。
 - `photos`は撮影日時の降順、`comments`は投稿日時の昇順、アルバムは`lastUpdatedAt`の降順で取得する。
-- Firestoreのルールの案を `firebase/firestore.rules` に置いた（コンソールに貼って使う。自動では反映されない）。Storageのルールの案は `firebase/storage.rules`。クライアント側のUID確認だけではデータを保護できないため、実データを使う前にFirebaseコンソールでルールを設定する。
+## Firebaseセキュリティルールとテスト
+
+ルールファイルとEmulatorテスト一式は`firebase/`に置き、ルートの`firebase.json`からルールを参照する。デプロイ前にFirebase CLIで対象プロジェクトを確認する。未認証アクセスとアルバム非メンバーの読み書きは拒否し、Firestoreのアルバム・写真・コメントは`memberUIDs`の2人だけがアクセスできる。写真とコメントはメンバーの読み取り・新規作成のみ許可し、更新・削除は許可しない。ルールでは公開IDの形式、コメント本文（1〜2000文字）、写真の`imagePath`、`caption`（最大12文字）、`subjectUID`（投稿者以外のアルバムメンバー）を検証する。Storageのアルバム写真はJPEG形式・10 MiB以下、アイコンは本人のみ書き込み可能でJPEG形式・2 MiB未満に制限する。プロフィールは認証済みユーザーが読み取り、自分のプロフィールだけを書き込める。公開ID対応表は認証済みユーザーが個別取得できるが一覧取得はできない。
+
+EmulatorでのルールテストはNode.jsとJavaが必要。リポジトリのルートで次を実行する。
+
+```bash
+npm --prefix firebase install
+npm --prefix firebase run test:rules
+```
+
+テストはメンバー2人、第三者、未認証ユーザーについて、Firestoreのアルバム・写真・コメントとStorage画像を確認する。招待の作成・トークン取得・受け取り、未作成アルバムの確認、友達プロフィールとアイコンの読み込み、公開ID・コメント・写真フィールドの入力チェックも含む。実Firebaseへ反映する場合は、意図したプロジェクトIDを確認したうえで実行する。
+
+```bash
+firebase deploy --only firestore:rules,storage --project <project-id>
+```
 
 ## 5. 自分用のBundle IDで実機に入れる（別のApple IDの人）
 同じBundle IDは別のApple IDのTeamでは登録できないので、自分専用のIDに変える。`project.pbxproj` は書き換えない。
@@ -100,6 +120,12 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 - ホームは、上に自分のカード（押すとMy）、区切り線、「友達 N人」と友達カード（押すと友達との写真）、下に「カメラで撮る」。部品は `Pre14/DesignSystem/Components/` の `MyCard`・`FriendCard`・`AppButton(.outline)` を使う。
 - 「カメラで撮る」は、カメラ（ライブラリなし）→ 写真の確認 → 誰と撮った？（友達を1人選ぶ）→ その友達との写真。
 - ！¡の数は `Friend.found` / `Friend.foundBy`。いいところのデータ（`goodPoints`）ができるまでは0で、サンプルの友達だけ値が入っている。自分のカードの数は、友達ごとの数の合計。
+
+## 友達のプロフィール v2（Figma Prototype v2「02 友達のページ」）
+
+- アイコン・名前・@IDを中央に、「！ 見つけた N」「¡ 見つけられた N」の数、その下にもらった言葉の丸（`WordCluster`）。右上の「…」から友達を削除する。リマインダー、所在地・星座・MBTI・一言は、v2でなくした。
+- 言葉は `Friend.receivedWords`。いいところのデータ（`goodPoints`）ができるまでは空で、サンプルの友達だけ値が入っている。数は `Friend.found` / `Friend.foundBy`。
+- 友達の削除は、いまは「この端末で非表示」（Firestoreのアルバムは消さない。再び招待を受けると戻る）。
 
 ## 写真の確認でいいところを書く（Figma 17・17b・17c）
 

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// AirDropで受け取った招待リンクを処理する。
 /// 流れ: リンクを開く → （設定がまだなら、設定が終わるまで待つ）→ 招待を受ける → アルバムを作る →
-///       「はじめましてカメラ」の画面（`session`）を出す → 送り終わったら、そのアルバムを開く（`openAlbumID`）。
+///       「友達と交換」の表示（`session`）を約1.5秒出す → その友達のプロフィールを開く（`openFriendID`）。
 @MainActor
 final class InviteCoordinator: ObservableObject {
     struct Session: Identifiable {
@@ -17,8 +17,8 @@ final class InviteCoordinator: ObservableObject {
     }
     @Published private(set) var isProcessing = false
     @Published var session: Session?
-    /// ホームが開くアルバム。開いたら、ホームが nil に戻す。
-    @Published var openAlbumID: String?
+    /// ホームが開く友達のプロフィール（友達ID = アルバムID）。開いたら、ホームが nil に戻す。
+    @Published var openFriendID: String?
     @Published var errorMessage: String?
 
     private static let tokenKey = "pendingInviteToken"

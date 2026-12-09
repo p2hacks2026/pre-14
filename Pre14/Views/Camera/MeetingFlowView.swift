@@ -38,7 +38,7 @@ struct MeetingFlowView: View {
         case .greeting(let image):
             GreetingView(image: image, friendName: friendName) { greeting in
                 friends.sendFirstPhoto(image, greeting: greeting, to: friendID, myUID: profileStore.uid)
-                invites.openAlbumID = friendID
+                invites.openFriendID = friendID
                 dismiss()
             }
         }
@@ -147,7 +147,7 @@ struct MeetCameraView: View {
             }
             .buttonStyle(.plain)
             Spacer()
-            GlassCircleButton(systemName: "arrow.triangle.2.circlepath", size: 44) { camera.flip() }
+            IconButton(systemName: "camera.rotate", label: "カメラを反転") { camera.flip() }
         }
         .padding(.horizontal, 20)
         .padding(.top, 24)
@@ -161,6 +161,8 @@ struct MeetCameraView: View {
 
 struct PhotoConfirmView: View {
     let showsFrame: Bool
+    /// true なら「完了」で枠を写真に焼き込む。false なら元の写真を渡す（ホームから撮るときは、相手が決まってから焼き込む）。
+    let bakesFrame: Bool
     let onRetake: () -> Void
     let onDone: (UIImage) -> Void
     /// 渡すと、相手のいいところ（12文字まで）を入力する欄を出す（Figma 17・17c）。入力するまで「完了」は押せない。
@@ -176,12 +178,14 @@ struct PhotoConfirmView: View {
     init(
         image: UIImage,
         showsFrame: Bool = false,
+        bakesFrame: Bool = true,
         onRetake: @escaping () -> Void,
         onDone: @escaping (UIImage) -> Void = { _ in },
         onDoneWithWord: ((UIImage, String) -> Void)? = nil
     ) {
         _image = State(initialValue: image)
         self.showsFrame = showsFrame
+        self.bakesFrame = bakesFrame
         self.onRetake = onRetake
         self.onDone = onDone
         self.onDoneWithWord = onDoneWithWord
@@ -244,7 +248,7 @@ struct PhotoConfirmView: View {
                 HStack(spacing: 12) {
                     GlassPillButton(title: "やり直す", action: onRetake)
                     PrimaryButton(title: "完了", isEnabled: onDoneWithWord == nil || !trimmedWord.isEmpty) {
-                        let finished = showsFrame ? image.withCameraFrame() : image
+                        let finished = showsFrame && bakesFrame ? image.withCameraFrame() : image
                         if let onDoneWithWord { onDoneWithWord(finished, trimmedWord) } else { onDone(finished) }
                     }
                 }
@@ -335,14 +339,17 @@ struct RadioMark: View {
 
 // MARK: - 16〜17b 撮ってから、いいところを書く流れ
 
-/// カメラ（16）→ 写真の確認でいいところを入力（17・17c）→（友達が決まっていなければ）誰と撮った？（17b）。
+/// カメラ（16・16b）→ 写真の確認でいいところを入力（17・17c）→（友達が決まっていなければ）誰と撮った？（17b）。
 /// - `friendID` を渡す（友達のページの＋）：その友達に決まっているので、「誰と撮った？」は出さない。
-/// - 渡さない（ホームの「カメラで撮る」）：写真の確認のあとで友達を選ぶ。
+///   その友達の写真がまだないときだけ、「はじめまして」の枠を重ねて焼き込む。
+/// - 渡さない（ホームの「カメラで撮る」）：写真の確認のあとで友達を選ぶ。写真がまだない友達が1人でもいれば枠を見せ、
+///   選んだ友達に写真がないときだけ焼き込む。
 /// 写真の入手はアプリのカメラだけ（ライブラリなし）。選び終えたら `onFinished` に渡して閉じる。
 struct PhotoWordFlow: View {
     var friendID: String? = nil
     var caption = "友達と一緒に写真を撮ろう"
     let onFinished: (String, UIImage, String) -> Void
+    @EnvironmentObject private var friends: FriendsStore
     @Environment(\.dismiss) private var dismiss
 
     private enum Step {
@@ -353,11 +360,18 @@ struct PhotoWordFlow: View {
 
     @State private var step = Step.camera
 
+    /// 枠を重ねて見せるか。
+    private var showsFrame: Bool {
+        if let friendID { return friends.friend(id: friendID)?.photos.isEmpty ?? false }
+        return friends.friends.contains { $0.photos.isEmpty }
+    }
+
     var body: some View {
         switch step {
         case .camera:
             MeetCameraView(
                 caption: caption,
+                showsFrame: showsFrame,
                 allowsLibrary: false,
                 onCaptured: { step = .confirm($0) },
                 onClose: { dismiss() }
@@ -365,6 +379,9 @@ struct PhotoWordFlow: View {
         case .confirm(let image):
             PhotoConfirmView(
                 image: image,
+                showsFrame: showsFrame,
+                // 友達が決まっているときは、ここで焼き込む。ホームからは、相手が決まってから焼き込む。
+                bakesFrame: friendID != nil,
                 onRetake: { step = .camera },
                 onDoneWithWord: { finished, word in
                     if let friendID {
@@ -379,7 +396,9 @@ struct PhotoWordFlow: View {
             FriendPickerView(
                 onBack: { step = .confirm(image) },
                 onPick: { id in
-                    onFinished(id, image, word)
+                    // 選んだ友達に写真がまだないときだけ、枠を焼き込む
+                    let isFirst = friends.friend(id: id)?.photos.isEmpty ?? false
+                    onFinished(id, showsFrame && isFirst ? image.withCameraFrame() : image, word)
                     dismiss()
                 }
             )

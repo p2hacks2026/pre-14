@@ -23,7 +23,7 @@ struct PhotoDetailView: View {
     }()
 
     private var friend: Friend? { friends.friend(id: friendID) }
-    private var photos: [AlbumPhoto] { friend?.photos ?? [] }
+    private var photos: [AlbumPhoto] { friend?.photosOldestFirst ?? [] }
     private var index: Int { photos.firstIndex { $0.id == selectedID } ?? 0 }
     private var current: AlbumPhoto? { photos.first { $0.id == selectedID } }
 

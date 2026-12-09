@@ -1,0 +1,13 @@
+{
+  "name": "pre14-firebase-security-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:rules": "firebase --config ../firebase.json emulators:exec --project demo-pre14 --only firestore,storage \"node --test tests/security-rules.test.mjs\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0",
+    "firebase-tools": "^15.38.1"
+  }
+}

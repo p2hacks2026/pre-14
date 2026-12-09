@@ -60,6 +60,9 @@ final class FriendsStore: ObservableObject {
             updated.photos = friends[index].photos
             updated.reminderOn = friends[index].reminderOn
             updated.reminderDays = friends[index].reminderDays
+            updated.found = friends[index].found
+            updated.foundBy = friends[index].foundBy
+            updated.receivedWords = friends[index].receivedWords
             friends[index] = updated
         } else {
             // 本物の友達を、サンプルより上に出す

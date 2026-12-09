@@ -1,75 +1,225 @@
 rules_version = '2';
 
-// Firestoreのセキュリティルール（案）。Firebaseコンソール → Firestore Database → ルール に貼って「公開」する。
-// このリポジトリからは自動では反映されない。データ構造は SETUP_IOS.md を参照。
-// 注意: エミュレーターでは試していない。コンソールの「ルールプレイグラウンド」で確認してから使うこと。
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function signedIn() {
+    function isSignedIn() {
       return request.auth != null;
     }
 
-    function isMember(data) {
-      return signedIn() && request.auth.uid in data.memberUIDs;
+    function validMemberUIDs(memberUIDs) {
+      return memberUIDs is list
+        && memberUIDs.size() == 2
+        && memberUIDs[0] is string
+        && memberUIDs[1] is string
+        && memberUIDs[0] != memberUIDs[1];
     }
 
-    function albumMember(albumId) {
-      return isMember(get(/databases/$(database)/documents/albums/$(albumId)).data);
+    function isAlbumMemberData(albumData) {
+      return isSignedIn()
+        && validMemberUIDs(albumData.memberUIDs)
+        && request.auth.uid in albumData.memberUIDs;
     }
 
-    // プロフィール: ログインしていれば誰でも読める（友達の表示に必要）。書けるのは本人だけ。
+    function isAlbumMember(albumId) {
+      let albumPath = /databases/$(database)/documents/albums/$(albumId);
+      return isSignedIn()
+        && exists(albumPath)
+        && isAlbumMemberData(get(albumPath).data);
+    }
+
+    function validPublicID(publicID) {
+      return publicID is string
+        && publicID.matches('^[A-Za-z0-9._-]{5,20}$')
+        && !(publicID.matches('^__.*__$'));
+    }
+
+    function validUserProfile(data) {
+      return data.keys().hasOnly([
+          'name', 'iconURL', 'publicID', 'zodiacSign', 'mbti', 'location', 'bio'
+        ])
+        && data.name is string
+        && (!('iconURL' in data) || data.iconURL == null || data.iconURL is string)
+        && (!('publicID' in data)
+          || data.publicID == null
+          || validPublicID(data.publicID))
+        && (!('zodiacSign' in data) || data.zodiacSign == null || data.zodiacSign is string)
+        && (!('mbti' in data) || data.mbti == null || data.mbti is string)
+        && (!('location' in data) || data.location == null || data.location is string)
+        && (!('bio' in data) || data.bio == null || data.bio is string);
+    }
+
+    function hasMatchingPublicID(uid) {
+      return !('publicID' in request.resource.data)
+        || request.resource.data.publicID == null
+        || (
+          existsAfter(
+            /databases/$(database)/documents/publicIDs/$(request.resource.data.publicID.lower())
+          )
+          && getAfter(
+            /databases/$(database)/documents/publicIDs/$(request.resource.data.publicID.lower())
+          ).data.uid == uid
+        );
+    }
+
+    function oldPublicIDReleased() {
+      return !('publicID' in resource.data)
+        || resource.data.publicID == null
+        || request.resource.data.publicID == null
+        || resource.data.publicID.lower() == request.resource.data.publicID.lower()
+        || !existsAfter(
+          /databases/$(database)/documents/publicIDs/$(resource.data.publicID.lower())
+        );
+    }
+
     match /users/{uid} {
-      allow read: if signedIn();
-      allow write: if signedIn() && request.auth.uid == uid;
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && validUserProfile(request.resource.data)
+        && hasMatchingPublicID(uid);
+      allow update: if isSignedIn()
+        && request.auth.uid == uid
+        && validUserProfile(request.resource.data)
+        && hasMatchingPublicID(uid)
+        && oldPublicIDReleased();
+      allow delete: if false;
     }
 
-    // 公開IDの対応表: キーは小文字にそろえる（大文字小文字を区別せず重複を防ぐ）。
-    // 自分のIDだけ作成・更新・削除できる。作成・更新は、自分の users の publicID と一致するときだけ。
+    // 公開IDの検索キーは小文字にそろえ、プロフィールの表示値は入力時の表記を保つ。
     match /publicIDs/{publicID} {
-      allow read: if signedIn();
-      allow create: if signedIn()
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn()
+        && validPublicID(publicID)
+        && publicID == publicID.lower()
+        && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
-        && publicID == getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.publicID.lower();
-      allow update: if signedIn()
+        && !exists(/databases/$(database)/documents/publicIDs/$(publicID))
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.publicID.lower() == publicID;
+      allow update: if isSignedIn()
+        && validPublicID(publicID)
+        && publicID == publicID.lower()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
         && resource.data.uid == request.auth.uid
-        && request.resource.data.uid == request.auth.uid
-        && publicID == getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.publicID.lower();
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid))
+        && getAfter(
+          /databases/$(database)/documents/users/$(request.auth.uid)
+        ).data.publicID.lower() == publicID;
+      allow delete: if isSignedIn() && resource.data.uid == request.auth.uid;
     }
 
-    // 招待: 作れるのは本人だけ。トークンを知っている人だけが読める（一覧は不可）。
-    // 受けるときは、まだ誰も使っていない招待に、自分のUIDを入れるだけ。
     match /invites/{token} {
-      allow create: if signedIn() && request.resource.data.inviterUID == request.auth.uid;
-      allow get: if signedIn();
-      allow update: if signedIn()
+      allow create: if isSignedIn() && request.resource.data.inviterUID == request.auth.uid;
+      allow get: if isSignedIn();
+      allow update: if isSignedIn()
         && resource.data.usedByUID == null
         && request.resource.data.usedByUID == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedByUID', 'usedAt']);
     }
 
-    // アルバム: 2人のメンバーだけが読み書きできる。
-    // 既知の弱点: 作るときに、相手が同意したかは確認していない（招待の確認はアプリ側だけ）。
     match /albums/{albumId} {
-      // get: まだ無いアルバムを読む（作る前の確認。トランザクションの最初の読み取り）ときは resource が null になる。
-      //      その場合も許可しないと、新しいアルバムを作れない。存在しないものなので、漏れる情報は無い。
-      // list: 一覧（arrayContains で自分のアルバムを探す）は、メンバーのものだけ。
-      allow get: if signedIn() && (resource == null || isMember(resource.data));
-      allow list: if isMember(resource.data);
-      allow create: if signedIn()
-        && request.resource.data.memberUIDs.size() == 2
-        && request.auth.uid in request.resource.data.memberUIDs;
-      allow update: if isMember(resource.data)
-        && request.resource.data.memberUIDs == resource.data.memberUIDs;
+      allow get: if isSignedIn()
+        && (resource == null || isAlbumMemberData(resource.data));
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberUIDs;
+      allow create: if isSignedIn()
+        && validMemberUIDs(request.resource.data.memberUIDs)
+        && request.auth.uid in request.resource.data.memberUIDs
+        && request.resource.data.keys().hasOnly([
+          'memberUIDs', 'metAt', 'firstPhotoID', 'lastUpdatedAt'
+        ])
+        && request.resource.data.keys().hasAll([
+          'memberUIDs', 'metAt', 'firstPhotoID', 'lastUpdatedAt'
+        ])
+        && request.resource.data.metAt is timestamp
+        && request.resource.data.firstPhotoID == null
+        && request.resource.data.lastUpdatedAt == null;
+      allow update: if isAlbumMemberData(resource.data)
+        && request.resource.data.keys().hasOnly([
+          'memberUIDs', 'metAt', 'firstPhotoID', 'lastUpdatedAt'
+        ])
+        && request.resource.data.memberUIDs == resource.data.memberUIDs
+        && (request.resource.data.metAt == resource.data.metAt
+          || (
+            resource.data.firstPhotoID == null
+            && request.resource.data.firstPhotoID is string
+            && request.resource.data.metAt is timestamp
+            && existsAfter(
+              /databases/$(database)/documents/albums/$(albumId)/photos/$(request.resource.data.firstPhotoID)
+            )
+            && getAfter(
+              /databases/$(database)/documents/albums/$(albumId)/photos/$(request.resource.data.firstPhotoID)
+            ).data.capturedAt == request.resource.data.metAt
+            && getAfter(
+              /databases/$(database)/documents/albums/$(albumId)/photos/$(request.resource.data.firstPhotoID)
+            ).data.postedByUID == request.auth.uid
+            && getAfter(
+              /databases/$(database)/documents/albums/$(albumId)/photos/$(request.resource.data.firstPhotoID)
+            ).data.isFirstMeeting == true
+          ))
+        && (request.resource.data.firstPhotoID == resource.data.firstPhotoID
+          || (resource.data.firstPhotoID == null
+            && request.resource.data.firstPhotoID is string))
+        && request.resource.data.lastUpdatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['metAt', 'firstPhotoID', 'lastUpdatedAt']);
+      allow delete: if false;
 
       match /photos/{photoId} {
-        allow read, create, update: if albumMember(albumId);
+        function validPhoto(data) {
+          return data.keys().hasOnly([
+              'imagePath', 'capturedAt', 'postedAt', 'postedByUID', 'isFirstMeeting',
+              'subjectUID', 'caption'
+            ])
+            && data.keys().hasAll([
+              'imagePath', 'capturedAt', 'postedAt', 'postedByUID', 'isFirstMeeting'
+            ])
+            && data.imagePath == 'albums/' + albumId + '/photos/' + photoId + '.jpg'
+            && data.capturedAt is timestamp
+            && data.postedAt == request.time
+            && data.postedByUID == request.auth.uid
+            && data.isFirstMeeting is bool
+            && (!('subjectUID' in data)
+              || data.subjectUID == null
+              || (data.subjectUID is string
+                && data.subjectUID in get(
+                  /databases/$(database)/documents/albums/$(albumId)
+                ).data.memberUIDs
+                && data.subjectUID != data.postedByUID))
+            && (!('caption' in data)
+              || data.caption == null
+              || (data.caption is string
+                && data.caption.size() > 0
+                && data.caption.size() <= 12));
+        }
+
+        allow get, list: if isAlbumMember(albumId);
+        allow create: if isAlbumMember(albumId) && validPhoto(request.resource.data);
+        allow update, delete: if false;
 
         match /comments/{commentId} {
-          allow read, create: if albumMember(albumId);
+          function validComment(data) {
+            return data.keys().hasOnly(['postedByUID', 'text', 'postedAt'])
+              && data.keys().hasAll(['postedByUID', 'text', 'postedAt'])
+              && data.postedByUID == request.auth.uid
+              && data.text is string
+              && data.text.size() > 0
+              && data.text.size() <= 2000
+              && data.postedAt == request.time;
+          }
+
+          allow get, list: if isAlbumMember(albumId);
+          allow create: if isAlbumMember(albumId) && validComment(request.resource.data);
+          allow update, delete: if false;
         }
       }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

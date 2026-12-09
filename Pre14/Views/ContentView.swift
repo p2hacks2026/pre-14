@@ -24,12 +24,21 @@ struct ContentView: View {
         .onChange(of: invites.pendingToken) { _, _ in processInvite() }
         .onChange(of: invites.isProcessing) { _, _ in processInvite() }
         .task { processInvite() }
-        .fullScreenCover(item: $invites.session) { session in
-            MeetingFlowView(friendID: session.friendID)
-                .environmentObject(store)
-                .environmentObject(friends)
-                .environmentObject(invites)
+        // 招待を受けたら「友達と交換しました」を約1.5秒出して、その友達のプロフィールを開く
+        .overlay {
+            if let session = invites.session {
+                ExchangeBanner(friend: friends.friend(id: session.friendID))
+                    .transition(.opacity)
+            }
         }
+        .task(id: invites.session?.id) {
+            guard let id = invites.session?.id else { return }
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled else { return }
+            invites.openFriendID = id
+            invites.session = nil
+        }
+        .animation(.default, value: invites.session?.id)
         .alert("招待を開けませんでした", isPresented: Binding(
             get: { invites.errorMessage != nil },
             set: { if !$0 { invites.errorMessage = nil } }
@@ -44,5 +53,35 @@ struct ContentView: View {
     /// 受け取った招待があれば、設定が終わっているときに処理する（設定がまだなら、終わるまで待つ）。
     private func processInvite() {
         invites.processPending(profileReady: store.profile != nil, store: store, friends: friends)
+    }
+}
+
+/// 友達と交換した直後に出す表示（Figma「21 友達と交換（AirDrop・リンク）」）。
+/// 背景のグローの上に、友達のカードと「交換しました」を出す。
+private struct ExchangeBanner: View {
+    let friend: Friend?
+
+    var body: some View {
+        ZStack {
+            AppBackground(glow: .home)
+            VStack(alignment: .leading, spacing: Spacing.s8) {
+                HStack(alignment: .top, spacing: Spacing.s12) {
+                    Avatar(initial: String((friend?.name ?? "友").prefix(1)), size: 40)
+                    NameAndID(name: friend?.name ?? "友達", userID: friend?.publicID ?? "")
+                }
+                Spacer(minLength: Spacing.s40)
+                Text("\(friend?.name ?? "友達")と交換しました")
+                    .textStyle(.headline)
+                    .foregroundStyle(Color.textMain)
+                Text("プロフィールを開きます…")
+                    .textStyle(.callout)
+                    .foregroundStyle(Color.textSub)
+            }
+            .padding(Spacing.s16)
+            .frame(maxWidth: .infinity, minHeight: 200, alignment: .topLeading)
+            .glassCard()
+            .padding(.horizontal, Spacing.screen)
+        }
+        .ignoresSafeArea()
     }
 }
