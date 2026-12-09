@@ -53,7 +53,8 @@ struct FriendProfileView: View {
                 Button("友達を削除", role: .destructive) { showDeleteConfirm = true }
             } label: {
                 Image(systemName: AppIcon.more.symbolName)
-                    .font(.system(size: 18, weight: .semibold))
+                    .imageScale(.large)
+                    .fontWeight(.semibold)
                     .foregroundStyle(Color.textMain)
                     .frame(width: 44, height: 44)
                     .glassSurface(in: Circle())
