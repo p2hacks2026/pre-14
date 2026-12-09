@@ -48,8 +48,8 @@ let testEnvironment;
 
 before(async () => {
   const [firestoreRules, storageRules] = await Promise.all([
-    readFile(new URL('../firestore.rules', import.meta.url), 'utf8'),
-    readFile(new URL('../storage.rules', import.meta.url), 'utf8'),
+    readFile(new URL('../firebase/firestore.rules', import.meta.url), 'utf8'),
+    readFile(new URL('../firebase/storage.rules', import.meta.url), 'utf8'),
   ]);
   testEnvironment = await initializeTestEnvironment({
     projectId,
@@ -96,6 +96,11 @@ beforeEach(async () => {
 });
 
 describe('album Firestore access', () => {
+  it('allows a signed-in user to check that a not-yet-created album is absent', async () => {
+    const db = testEnvironment.authenticatedContext('member-a').firestore();
+    await assertSucceeds(getDoc(doc(db, 'albums', 'not-created-yet')));
+  });
+
   it('allows both members to read the album, photos, and comments', async () => {
     for (const uid of albumData.memberUIDs) {
       const db = testEnvironment.authenticatedContext(uid).firestore();
@@ -167,6 +172,26 @@ describe('album Firestore access', () => {
         },
       ),
     );
+    await assertFails(
+      setDoc(
+        doc(memberDb, 'albums', albumId, 'photos', photoId, 'comments', 'too-long-comment'),
+        {
+          postedByUID: 'member-a',
+          text: 'a'.repeat(2001),
+          postedAt: serverTimestamp(),
+        },
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(memberDb, 'albums', albumId, 'photos', photoId, 'comments', 'empty-comment'),
+        {
+          postedByUID: 'member-a',
+          text: '',
+          postedAt: serverTimestamp(),
+        },
+      ),
+    );
 
     const outsiderDb = testEnvironment.authenticatedContext('outsider').firestore();
     await assertFails(
@@ -190,6 +215,91 @@ describe('album Firestore access', () => {
         },
       ),
     );
+  });
+
+  it('updates metAt to the first photo capture time, but not on later album edits', async () => {
+    const db = testEnvironment.authenticatedContext('member-a').firestore();
+    const newPhotoID = '00000000-0000-0000-0000-000000000007';
+    const capturedAt = new Date('2026-02-03T04:05:06Z');
+    const newPhotoPath = `albums/${albumId}/photos/${newPhotoID}.jpg`;
+
+    await assertSucceeds(
+      runTransaction(db, async (transaction) => {
+        transaction.update(doc(db, 'albums', albumId), {
+          firstPhotoID: newPhotoID,
+          metAt: capturedAt,
+          lastUpdatedAt: serverTimestamp(),
+        });
+        transaction.set(doc(db, 'albums', albumId, 'photos', newPhotoID), {
+          imagePath: newPhotoPath,
+          capturedAt,
+          postedAt: serverTimestamp(),
+          postedByUID: 'member-a',
+          isFirstMeeting: true,
+        });
+      }),
+    );
+
+    await assertFails(
+      runTransaction(db, async (transaction) => {
+        transaction.update(doc(db, 'albums', albumId), {
+          metAt: new Date('2026-02-04T04:05:06Z'),
+          lastUpdatedAt: serverTimestamp(),
+        });
+      }),
+    );
+  });
+
+  it('validates optional photo caption, subject UID, and image path', async () => {
+    const db = testEnvironment.authenticatedContext('member-a').firestore();
+    const validID = '00000000-0000-0000-0000-000000000008';
+    const validPath = `albums/${albumId}/photos/${validID}.jpg`;
+
+    await assertSucceeds(
+      runTransaction(db, async (transaction) => {
+        transaction.update(doc(db, 'albums', albumId), {
+          lastUpdatedAt: serverTimestamp(),
+        });
+        transaction.set(doc(db, 'albums', albumId, 'photos', validID), {
+          ...photoData,
+          imagePath: validPath,
+          postedAt: serverTimestamp(),
+          subjectUID: 'member-b',
+          caption: 'あ'.repeat(12),
+        });
+      }),
+    );
+
+    const invalidCases = [
+      {
+        id: '00000000-0000-0000-0000-000000000009',
+        imagePath: `albums/${albumId}/other/00000000-0000-0000-0000-000000000009.jpg`,
+      },
+      {
+        id: '00000000-0000-0000-0000-000000000010',
+        subjectUID: 'outsider',
+      },
+      {
+        id: '00000000-0000-0000-0000-000000000011',
+        caption: 'あ'.repeat(13),
+      },
+    ];
+
+    for (const { id, ...fields } of invalidCases) {
+      await assertFails(
+        runTransaction(db, async (transaction) => {
+          transaction.update(doc(db, 'albums', albumId), {
+            lastUpdatedAt: serverTimestamp(),
+          });
+          transaction.set(doc(db, 'albums', albumId, 'photos', id), {
+            ...photoData,
+            imagePath: fields.imagePath ?? `albums/${albumId}/photos/${id}.jpg`,
+            postedAt: serverTimestamp(),
+            ...fields,
+          });
+        }),
+      );
+    }
   });
 });
 
@@ -242,7 +352,7 @@ describe('album Storage access', () => {
 });
 
 describe('user profile access', () => {
-  it('allows users to access only their own profile and public ID mapping', async () => {
+  it('allows signed-in users to view profiles and public ID mappings', async () => {
     await testEnvironment.withSecurityRulesDisabled(async (context) => {
       const db = context.firestore();
       await setDoc(doc(db, 'users', 'member-a'), {
@@ -255,7 +365,7 @@ describe('user profile access', () => {
     const memberDb = testEnvironment.authenticatedContext('member-a').firestore();
     const outsiderDb = testEnvironment.authenticatedContext('outsider').firestore();
     await assertSucceeds(getDoc(doc(memberDb, 'users', 'member-a')));
-    await assertFails(getDoc(doc(outsiderDb, 'users', 'member-a')));
+    await assertSucceeds(getDoc(doc(outsiderDb, 'users', 'member-a')));
     await assertSucceeds(getDoc(doc(outsiderDb, 'publicIDs', 'member-a')));
     await assertFails(getDocs(collection(outsiderDb, 'publicIDs')));
   });
@@ -264,6 +374,19 @@ describe('user profile access', () => {
     const memberDb = testEnvironment.authenticatedContext('member-a').firestore();
     const profile = doc(memberDb, 'users', 'member-a');
     const publicID = doc(memberDb, 'publicIDs', 'member-a');
+
+    await assertFails(
+      setDoc(doc(memberDb, 'publicIDs', 'bad!'), { uid: 'member-a' }),
+    );
+    await assertFails(
+      runTransaction(memberDb, async (transaction) => {
+        transaction.set(doc(memberDb, 'publicIDs', 'reserved-value'), { uid: 'member-a' });
+        transaction.set(profile, {
+          name: 'Member A',
+          publicID: '__reserved__',
+        });
+      }),
+    );
 
     await assertFails(
       setDoc(profile, {
@@ -291,6 +414,67 @@ describe('user profile access', () => {
           publicID: 'member-a',
         });
       }),
+    );
+  });
+});
+
+describe('invite and icon access', () => {
+  it('allows invite creation, token reads, and a single recipient acceptance', async () => {
+    const inviterDb = testEnvironment.authenticatedContext('member-a').firestore();
+    const recipientDb = testEnvironment.authenticatedContext('member-b').firestore();
+    const otherDb = testEnvironment.authenticatedContext('outsider').firestore();
+    const invite = doc(inviterDb, 'invites', 'sample-token');
+
+    await assertSucceeds(
+      setDoc(invite, {
+        inviterUID: 'member-a',
+        createdAt: serverTimestamp(),
+        expiresAt: new Date('2027-01-01T00:00:00Z'),
+        usedByUID: null,
+      }),
+    );
+    await assertSucceeds(getDoc(doc(recipientDb, 'invites', 'sample-token')));
+    await assertFails(getDocs(collection(recipientDb, 'invites')));
+
+    await assertSucceeds(
+      runTransaction(recipientDb, async (transaction) => {
+        const reference = doc(recipientDb, 'invites', 'sample-token');
+        const snapshot = await transaction.get(reference);
+        assert.equal(snapshot.data()?.usedByUID, null);
+        transaction.update(reference, {
+          usedByUID: 'member-b',
+          usedAt: serverTimestamp(),
+        });
+      }),
+    );
+    await assertFails(
+      runTransaction(otherDb, async (transaction) => {
+        const reference = doc(otherDb, 'invites', 'sample-token');
+        transaction.update(reference, {
+          usedByUID: 'outsider',
+          usedAt: serverTimestamp(),
+        });
+      }),
+    );
+  });
+
+  it('allows signed-in users to read icons and only owners to upload them', async () => {
+    const iconPath = 'users/member-a/icon.jpg';
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await uploadBytes(ref(context.storage(), iconPath), imageBytes, {
+        contentType: 'image/jpeg',
+      });
+    });
+
+    const outsiderStorage = testEnvironment.authenticatedContext('outsider').storage();
+    await assertSucceeds(getBytes(ref(outsiderStorage, iconPath)));
+
+    const ownerStorage = testEnvironment.authenticatedContext('member-a').storage();
+    await assertSucceeds(
+      uploadBytes(ref(ownerStorage, iconPath), imageBytes, { contentType: 'image/jpeg' }),
+    );
+    await assertFails(
+      uploadBytes(ref(outsiderStorage, iconPath), imageBytes, { contentType: 'image/jpeg' }),
     );
   });
 });
