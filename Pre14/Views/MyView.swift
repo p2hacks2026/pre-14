@@ -11,6 +11,7 @@ struct MyView: View {
     @EnvironmentObject private var friends: FriendsStore
     @Environment(\.dismiss) private var dismiss
     @State private var isEditing = false
+    @State private var showPhotoList = false
     @State private var shareItem: ShareItem?
     @State private var isPreparingInvite = false
     @State private var inviteError: String?
@@ -56,6 +57,9 @@ struct MyView: View {
         .sheet(isPresented: $isEditing) {
             OnboardingView(mode: .edit, profile: profile) { isEditing = false }
         }
+        .fullScreenCover(isPresented: $showPhotoList) {
+            NavigationStack { MyPhotoListView() }
+        }
         .sheet(item: $shareItem) { item in
             ShareSheet(items: item.items)
                 .presentationDetents([.medium, .large])
@@ -97,7 +101,11 @@ struct MyView: View {
     private func counts(found: Int, foundBy: Int) -> some View {
         VStack(alignment: .leading, spacing: Spacing.s12) {
             MarkHeading(mark: .found, count: found)
-            MarkHeading(mark: .foundBy, count: foundBy)
+            HStack {
+                MarkHeading(mark: .foundBy, count: foundBy)
+                Spacer()
+                SmallOutlineButton(title: "一覧") { showPhotoList = true }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, Spacing.s4)
@@ -153,6 +161,107 @@ struct MyView: View {
     private func finishInvite(error: String?) {
         isPreparingInvite = false
         inviteError = error
+    }
+}
+
+/// 03b 自分の写真一覧（Figma「03b 自分の写真一覧（！と¡）」）。
+/// 「¡ 見つけられた」＝友達が、自分のいいところを書いてくれた写真だけを、新しい順に3列で並べる。
+/// 写真の左下に友達が書いた言葉、下に日付。写真を押すと写真の詳細へ。
+struct MyPhotoListView: View {
+    @EnvironmentObject private var friends: FriendsStore
+    @Environment(\.dismiss) private var dismiss
+
+    private struct Item: Identifiable {
+        let friendID: String
+        let photo: AlbumPhoto
+        let word: String
+        var id: String { photo.id }
+    }
+
+    private static let dateFormat: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "M/d"
+        return formatter
+    }()
+
+    /// 3列。列の間は 8pt（Figma: 115 の写真を 8 あけて並べる）。
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.s8, alignment: .top), count: 3)
+
+    private var items: [Item] {
+        friends.friends
+            .flatMap { friend in
+                friend.photos.compactMap { photo in
+                    photo.friendWord.map { Item(friendID: friend.id, photo: photo, word: $0) }
+                }
+            }
+            .sorted { $0.photo.takenAt > $1.photo.takenAt }
+    }
+
+    var body: some View {
+        let items = items
+        ZStack {
+            AppBackground(glow: .home)
+
+            VStack(alignment: .leading, spacing: Spacing.s16) {
+                IconButton(systemName: AppIcon.back.symbolName, label: "戻る") { dismiss() }
+                Text("\(Mark.foundBy.symbol) \(Mark.foundBy.title)")
+                    .textStyle(.titleMedium)
+                    .foregroundStyle(Color.textSub)
+                    .padding(.top, Spacing.s8)
+                Text("\(items.count)枚")
+                    .textStyle(.caption)
+                    .foregroundStyle(Color.textSub)
+
+                if items.isEmpty {
+                    Text("まだ写真がありません。友達が、あなたのいいところを書いてくれた写真が、ここに並びます")
+                        .textStyle(.callout)
+                        .foregroundStyle(Color.textSub)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, Spacing.s16)
+                        .frame(maxWidth: .infinity, minHeight: 160)
+                        .glassCard()
+                } else {
+                    ScrollView {
+                        LazyVGrid(columns: columns, alignment: .leading, spacing: Spacing.s12) {
+                            ForEach(items) { item in
+                                NavigationLink(value: Route.photo(item.friendID, item.photo.id)) {
+                                    cell(item)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(.bottom, Spacing.s24)
+                    }
+                    .scrollIndicators(.hidden)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Spacing.screen)
+            .padding(.top, Spacing.s8)
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(for: Route.self) { route in
+            if case .photo(let friendID, let photoID) = route {
+                PhotoDetailView(friendID: friendID, photoID: photoID)
+            }
+        }
+    }
+
+    private func cell(_ item: Item) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s4) {
+            Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay(PhotoFill(photo: item.photo))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.photo, style: .continuous))
+                .overlay(alignment: .bottomLeading) {
+                    WordChip(text: item.word, mark: .foundBy, size: .small)
+                        .padding(Spacing.s4)
+                }
+            Text(Self.dateFormat.string(from: item.photo.takenAt))
+                .textStyle(.caption)
+                .foregroundStyle(Color.textSub)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
