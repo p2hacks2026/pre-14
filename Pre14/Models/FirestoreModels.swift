@@ -73,6 +73,10 @@ struct UserProfile: Identifiable {
 }
 
 enum PublicIDPolicy {
+    /// 重複判定に使うキー。大文字小文字を区別しない（`Nao` と `nao` は同じID扱い）。
+    /// 画面には、入力したままの `publicID` を表示する。
+    static func key(for value: String) -> String { value.lowercased() }
+
     static func isValid(_ value: String) -> Bool {
         guard value.range(of: "^[A-Za-z0-9._-]{5,20}$", options: .regularExpression) != nil else {
             return false
