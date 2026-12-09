@@ -75,10 +75,6 @@ struct ComponentsPreview: View {
                         InputField(label: "名前（無効）", text: $filled).disabled(true)
                         InputField(label: "", placeholder: "相手のいいところ", text: $word, maxLength: 12)
                     }
-                    section("CommentBubble") {
-                        CommentBubble(text: "また会おうね！", side: .friend)
-                        CommentBubble(text: "うん、来月ぜひ", side: .mine)
-                    }
                     section("Avatar / Photo") {
                         HStack(spacing: Spacing.gap) {
                             Avatar(initial: "さ")
