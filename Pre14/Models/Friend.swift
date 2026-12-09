@@ -11,7 +11,7 @@ func figmaGradient(_ pair: GradientPair) -> LinearGradient { figmaGradient(pair.
 
 /// アルバムの1枚。
 struct AlbumPhoto: Identifiable, Equatable {
-    let id: String
+    var id: String
     var colors: GradientPair
     /// 端末内の写真。nil のときは `colors` のグラデーションで表示する。
     var image: UIImage?
@@ -24,9 +24,11 @@ struct AlbumPhoto: Identifiable, Equatable {
     /// 撮るときに、相手について書いた「いいところ」（！・12文字まで）。端末内だけで、まだ相手には届かない。
     /// 2人分を持つ形（`goodPoints`）はNotionで決まっていないので、いまは自分が書いた1つだけ。
     var word: String?
+    /// 相手が書いた、自分のいいところ（¡）。
+    var friendWord: String?
 
     static func == (lhs: AlbumPhoto, rhs: AlbumPhoto) -> Bool {
-        lhs.id == rhs.id && lhs.myComment == rhs.myComment && lhs.friendComment == rhs.friendComment && lhs.word == rhs.word
+        lhs.id == rhs.id && lhs.myComment == rhs.myComment && lhs.friendComment == rhs.friendComment && lhs.word == rhs.word && lhs.friendWord == rhs.friendWord
     }
 }
 

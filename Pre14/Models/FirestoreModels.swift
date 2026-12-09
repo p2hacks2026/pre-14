@@ -126,6 +126,8 @@ struct Photo: Identifiable {
     let postedAt: Date
     let postedByUID: String
     let isFirstMeeting: Bool
+    /// 書いた人のUID → いいところ（12文字まで）。
+    let goodPoints: [String: String]
 
     init(document: DocumentSnapshot) throws {
         let data = try FirestoreDocumentDecoder.data(from: document)
@@ -151,6 +153,7 @@ struct Photo: Identifiable {
         self.postedAt = postedAt
         self.postedByUID = postedByUID
         self.isFirstMeeting = isFirstMeeting
+        self.goodPoints = (data["goodPoints"] as? [String: String]) ?? [:]
     }
 }
 
@@ -180,8 +183,12 @@ struct PhotoComment: Identifiable {
 }
 
 struct PhotoUploadInput {
+    /// 写真のID。端末内の写真と同じIDで送る（指定しなければ自動で決める）。
+    var id: String?
     let jpegData: Data
     let capturedAt: Date
+    /// 撮った人が書いたいいところ。`goodPoints[自分のUID]` に入る。
+    var word: String?
 }
 
 struct PhotoSubmissionReceipt {

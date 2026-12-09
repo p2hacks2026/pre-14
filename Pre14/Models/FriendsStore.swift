@@ -7,8 +7,13 @@ import SwiftUI
 @MainActor
 final class FriendsStore: ObservableObject {
     @Published private(set) var friends: [Friend] = []
+    /// 写真を送れなかったときのメッセージ（画面で出したら nil に戻す）。
+    @Published var sendError: String?
 
     private let hiddenKey = "hiddenAlbumIDs"
+    private let hiddenPhotosKey = "hiddenPhotoIDs"
+    private var lastPhotoLoad: [String: Date] = [:]
+    private static let photoLoadInterval: TimeInterval = 60
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -172,9 +177,75 @@ final class FriendsStore: ObservableObject {
         friends[index].lastUpdatedAt = now
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
-        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now)], to: friendID, postedByUID: myUID) { result in
-            if case .failure(let error) = result { print("写真の投稿に失敗: \(error)") }
+        let localID = photo.id
+        FirestoreRepository.postPhotos([PhotoUploadInput(id: localID, jpegData: jpeg, capturedAt: now, word: word)], to: friendID, postedByUID: myUID) { [weak self] result in
+            Task { @MainActor in
+                switch result {
+                case .failure(let error):
+                    print("写真の投稿に失敗: \(error)")
+                    // 失敗した写真は端末内から外す（撮り直したときに重複しないように）
+                    if let self, let f = self.friends.firstIndex(where: { $0.id == friendID }),
+                       let p = self.friends[f].photos.firstIndex(where: { $0.id == localID }) {
+                        if self.friends[f].photos[p].word != nil { self.friends[f].found = max(0, self.friends[f].found - 1) }
+                        self.friends[f].photos.remove(at: p)
+                    }
+                    self?.sendError = "写真を送れませんでした。通信を確認して、もう一度撮ってください。"
+                case .success:
+                    break   // 端末内の写真は最初からFirestoreと同じIDなので、入れ替えは要らない
+                }
+            }
         }
+    }
+
+    /// アルバムの写真と、2人が書いたいいところをFirestore／Storageから読み込み、端末にない写真を足す。
+    func loadPhotos(friendID: String, myUID: String) {
+        guard AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-") else { return }
+        // 通信量を抑える：同じアルバムは、前の読み込みから1分あけてから読む
+        if let last = lastPhotoLoad[friendID], Date().timeIntervalSince(last) < Self.photoLoadInterval { return }
+        lastPhotoLoad[friendID] = Date()
+        FirestoreRepository.fetchPhotos(in: friendID) { [weak self] result in
+            guard case .success(let remote) = result else {
+                if case .failure(let error) = result { print("写真の読み込みに失敗: \(error)") }
+                return
+            }
+            for photo in remote {
+                let mine = photo.goodPoints[myUID]
+                let theirs = photo.goodPoints.first { $0.key != myUID }?.value
+                Task { @MainActor in self?.applyRemote(photo, mine: mine, theirs: theirs, friendID: friendID) }
+            }
+        }
+    }
+
+    private func applyRemote(_ photo: Photo, mine: String?, theirs: String?, friendID: String) {
+        guard let f = friends.firstIndex(where: { $0.id == friendID }),
+              !hiddenPhotoIDs.contains(photo.id) else { return }
+        if let p = friends[f].photos.firstIndex(where: { $0.id == photo.id }) {
+            friends[f].photos[p].word = mine
+            friends[f].photos[p].friendWord = theirs
+            return
+        }
+        PhotoStorageRepository.download(imagePath: photo.imagePath) { [weak self] result in
+            guard case .success(let data) = result, let image = UIImage(data: data) else { return }
+            Task { @MainActor in
+                guard let self, let f = self.friends.firstIndex(where: { $0.id == friendID }),
+                      !self.friends[f].photos.contains(where: { $0.id == photo.id }) else { return }
+                var local = AlbumPhoto(
+                    id: photo.id, colors: self.friends[f].colors, image: image, takenAt: photo.capturedAt,
+                    isFirstMeeting: photo.isFirstMeeting, word: mine
+                )
+                local.friendWord = theirs
+                self.friends[f].photos.append(local)
+                self.recountFound(friendIndex: f)
+            }
+        }
+    }
+
+    /// ！＝自分が書いた数、¡＝相手が書いた数。
+    private func recountFound(friendIndex f: Int) {
+        let photos = friends[f].photos
+        friends[f].found = photos.filter { $0.word != nil }.count
+        friends[f].foundBy = photos.filter { $0.friendWord != nil }.count
+        friends[f].receivedWords = photos.compactMap(\.friendWord)
     }
 
     /// 1枚につき1回だけ書ける。すでに書いていたら何もしない。
@@ -191,6 +262,8 @@ final class FriendsStore: ObservableObject {
     func deletePhoto(photoID: String, friendID: String) {
         guard let f = friends.firstIndex(where: { $0.id == friendID }) else { return }
         friends[f].photos.removeAll { $0.id == photoID }
+        // Firestore／Storageの削除ができるまでは、この端末で非表示にして、読み込み直しで戻らないようにする
+        defaults.set(Array(hiddenPhotoIDs.union([photoID])), forKey: hiddenPhotosKey)
         // TODO: Firestore／Storageからも削除（削除用のRepositoryは未実装）
     }
 
@@ -213,6 +286,8 @@ final class FriendsStore: ObservableObject {
             defaults.set(Array(hiddenAlbumIDs.union([id])), forKey: hiddenKey)
         }
     }
+
+    private var hiddenPhotoIDs: Set<String> { Set(defaults.stringArray(forKey: hiddenPhotosKey) ?? []) }
 
     private var hiddenAlbumIDs: Set<String> { Set(defaults.stringArray(forKey: hiddenKey) ?? []) }
 
