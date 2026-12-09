@@ -164,7 +164,7 @@ struct PhotoUploadInput {
     let jpegData: Data
     let capturedAt: Date
     /// 撮った人が書いたいいところ。`goodPoints[自分のUID]` に入る。
-    var word: String?
+    var goodPoint: String?
 }
 
 struct PhotoSubmissionReceipt {

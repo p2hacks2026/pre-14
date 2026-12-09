@@ -20,6 +20,14 @@ enum PhotoRepository {
             completion(.failure(FirestoreRepositoryError.emptyPhotoData))
             return
         }
+        guard photos.allSatisfy({ photo in
+            guard let goodPoint = photo.goodPoint else { return true }
+            let trimmed = goodPoint.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !trimmed.isEmpty && trimmed.count <= 12
+        }) else {
+            completion(.failure(FirestoreRepositoryError.invalidGoodPoint))
+            return
+        }
 
         let pendingPhotos = photos.map { photo in
             let photoID = photo.id ?? UUID().uuidString.lowercased()
@@ -165,9 +173,14 @@ enum PhotoRepository {
                         "postedByUID": takenBy,
                         "isFirstMeeting": photo.id == firstPhotoID
                     ]
-                    if let word = photo.input.word, !word.isEmpty {
-                        data["goodPoints"] = [takenBy: word]
+                    let goodPoints: [String: String]
+                    if let goodPoint = photo.input.goodPoint {
+                        let trimmed = goodPoint.trimmingCharacters(in: .whitespacesAndNewlines)
+                        goodPoints = [takenBy: trimmed]
+                    } else {
+                        goodPoints = [:]
                     }
+                    data["goodPoints"] = goodPoints
                     transaction.setData(data, forDocument: photoReference)
                 }
 

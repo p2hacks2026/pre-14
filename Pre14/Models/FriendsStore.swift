@@ -191,7 +191,9 @@ final class FriendsStore: ObservableObject {
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
         let localID = photo.id
-        FirestoreRepository.postPhotos([PhotoUploadInput(id: localID, jpegData: jpeg, capturedAt: now, word: word)], to: friendID, postedByUID: myUID) { [weak self] result in
+        FirestoreRepository.postPhotos([
+            PhotoUploadInput(id: localID, jpegData: jpeg, capturedAt: now, goodPoint: word)
+        ], to: friendID, postedByUID: myUID) { [weak self] result in
             Task { @MainActor in
                 switch result {
                 case .failure(let error):
