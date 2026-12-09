@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 友達（アルバム）の一覧と、画面からの操作。
 /// - 本物: Firestoreの `albums`（招待で作ったもの）。写真は、`AppConfig.photoUploadEnabled` が true になるまで端末内だけ。
-/// - 仮: サンプルの友達、リマインダー設定、コメント（端末内だけ）。
+/// - 仮: サンプルの友達、リマインダー設定（端末内だけ）。
 @MainActor
 final class FriendsStore: ObservableObject {
     @Published private(set) var friends: [Friend] = []
@@ -40,14 +40,16 @@ final class FriendsStore: ObservableObject {
             FirestoreRepository.fetchUserProfile(uid: otherUID) { [weak self] result in
                 guard case .success(let profile) = result else { return }
                 Task { @MainActor in
-                    self?.upsert(Friend(
+                    let friend = Friend(
                         id: album.id, uid: otherUID,
                         name: profile?.name ?? "友達", publicID: profile?.publicID ?? "",
                         location: profile?.location ?? "", zodiacSign: profile?.zodiacSign ?? "",
                         mbti: profile?.mbti ?? "", bio: profile?.bio ?? "",
                         colors: Self.colors(for: album.id), metAt: album.metAt,
                         lastUpdatedAt: album.lastUpdatedAt ?? album.metAt
-                    ))
+                    )
+                    self?.upsert(friend)
+                    self?.loadRemotePhotos(friend: friend, myUID: myUID)
                 }
             }
         }
@@ -81,7 +83,34 @@ final class FriendsStore: ObservableObject {
         return palette[sum % palette.count]
     }
 
-    // MARK: 招待を受けたあと
+    private func loadRemotePhotos(friend: Friend, myUID: String) {
+        guard let friendUID = friend.uid else { return }
+        FirestoreRepository.fetchPhotos(in: friend.id) { [weak self] result in
+            guard case .success(let remotePhotos) = result else { return }
+            Task { @MainActor in
+                guard let self, let index = self.friends.firstIndex(where: { $0.id == friend.id }) else { return }
+                let remoteAlbumPhotos = remotePhotos.map { photo in
+                    AlbumPhoto(
+                        id: photo.id,
+                        colors: friend.colors,
+                        image: nil,
+                        takenAt: photo.capturedAt,
+                        isFirst: photo.isFirst,
+                        milestone: nil,
+                        goodPoints: photo.goodPoints
+                    )
+                }
+                self.friends[index].photos = remoteAlbumPhotos
+                self.friends[index].found = remoteAlbumPhotos.reduce(0) {
+                    $0 + ($1.goodPoints[myUID] == nil ? 0 : 1)
+                }
+                let received = remoteAlbumPhotos.compactMap { $0.goodPoints[friendUID] }
+                self.friends[index].foundBy = received.count
+                self.friends[index].receivedWords = received
+            }
+        }
+    }
+
 
     /// どの段階で失敗したかが分かるよう、権限エラーなどに段階名を付ける（招待の期限切れなどは、そのまま出す）。
     nonisolated private static func step(_ name: String, _ error: Error) -> Error {
@@ -127,31 +156,27 @@ final class FriendsStore: ObservableObject {
         }
     }
 
-    // MARK: 写真・コメント
+    // MARK: 写真・いいところ
 
-    /// 「はじめましての1枚」を送る。ひと言は、自分のコメントとして付ける。
-    func sendFirstPhoto(_ image: UIImage, greeting: String, to friendID: String, myUID: String?) {
+    /// 「はじめましての1枚」を相手のいいところと一緒に送る。
+    func sendFirstPhoto(_ image: UIImage, goodPoint: String, to friendID: String, myUID: String?) {
         guard let index = friends.firstIndex(where: { $0.id == friendID }) else { return }
         let now = Date()
         let photo = AlbumPhoto(
             id: UUID().uuidString.lowercased(),
             colors: friends[index].colors, image: image, takenAt: now,
-            isFirstMeeting: friends[index].photos.isEmpty, myComment: greeting
+            isFirst: friends[index].photos.isEmpty,
+            goodPoints: myUID.map { [$0: goodPoint] } ?? [:]
         )
         friends[index].photos.insert(photo, at: 0)
+        if myUID != nil { friends[index].found += 1 }
         friends[index].lastUpdatedAt = now
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
-        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now)], to: friendID, postedByUID: myUID) { result in
-            switch result {
-            case .failure(let error):
-                print("写真の投稿に失敗: \(error)")
-            case .success(let receipts):
-                guard let receipt = receipts.first else { return }
-                FirestoreRepository.addComment(greeting, to: receipt.photoID, in: friendID, postedByUID: myUID) { commentResult in
-                    if case .failure(let error) = commentResult { print("コメントの投稿に失敗: \(error)") }
-                }
-            }
+        FirestoreRepository.postPhotos([
+            PhotoUploadInput(jpegData: jpeg, capturedAt: now, goodPoint: goodPoint)
+        ], to: friendID, takenBy: myUID) { result in
+            if case .failure(let error) = result { print("写真の投稿に失敗: \(error)") }
         }
     }
 
@@ -160,32 +185,46 @@ final class FriendsStore: ObservableObject {
         guard let index = friends.firstIndex(where: { $0.id == friendID }) else { return }
         let now = Date()
         let friend = friends[index]
+        var goodPoints: [String: String] = [:]
+        if let myUID, let word {
+            goodPoints[myUID] = word
+        }
         let photo = AlbumPhoto(
             id: UUID().uuidString.lowercased(),
             colors: friend.colors, image: image, takenAt: now,
-            isFirstMeeting: friend.photos.isEmpty,
+            isFirst: friend.photos.isEmpty,
             milestone: friend.milestoneLabel(at: now),
-            word: word
+            goodPoints: goodPoints
         )
         friends[index].photos.append(photo)
         if word != nil { friends[index].found += 1 }   // 「！ 見つけた」に数える（端末内だけの数）
         friends[index].lastUpdatedAt = now
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
-        FirestoreRepository.postPhotos([PhotoUploadInput(jpegData: jpeg, capturedAt: now)], to: friendID, postedByUID: myUID) { result in
+        FirestoreRepository.postPhotos([
+            PhotoUploadInput(jpegData: jpeg, capturedAt: now, goodPoint: word)
+        ], to: friendID, takenBy: myUID) { result in
             if case .failure(let error) = result { print("写真の投稿に失敗: \(error)") }
         }
     }
 
-    /// 1枚につき1回だけ書ける。すでに書いていたら何もしない。
-    func addMyComment(_ text: String, photoID: String, friendID: String) {
+    /// 写真ごとに、自分のUIDでいいところを1件だけ書く。
+    func addGoodPoint(_ text: String, photoID: String, friendID: String, myUID: String) {
         guard let f = friends.firstIndex(where: { $0.id == friendID }),
               let p = friends[f].photos.firstIndex(where: { $0.id == photoID }),
-              friends[f].photos[p].myComment == nil else { return }
+              friends[f].photos[p].goodPoints[myUID] == nil else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        friends[f].photos[p].myComment = trimmed
-        // TODO: Firestoreへ保存（写真の投稿が本物になったら CommentRepository を呼ぶ）
+        guard !trimmed.isEmpty, trimmed.count <= 12 else { return }
+        friends[f].photos[p].goodPoints[myUID] = trimmed
+        friends[f].found += 1
+        FirestoreRepository.addGoodPoint(
+            trimmed,
+            to: photoID,
+            in: friendID,
+            writtenByUID: myUID
+        ) { result in
+            if case .failure(let error) = result { print("いいところの保存に失敗: \(error)") }
+        }
     }
 
     func deletePhoto(photoID: String, friendID: String) {

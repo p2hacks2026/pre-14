@@ -54,9 +54,7 @@ enum AppIcon: String, CaseIterable, Identifiable {
     /// QRを読む
     case qrScan
 
-    // コメント・通知
-    /// コメント
-    case comment
+    // 通知
     /// 通知（リマインダーON）
     case notification
     /// 通知（リマインダーOFF）
@@ -90,7 +88,6 @@ enum AppIcon: String, CaseIterable, Identifiable {
         case .play: "play.fill"
         case .qrCode: "qrcode"
         case .qrScan: "qrcode.viewfinder"
-        case .comment: "bubble.left.fill"
         case .notification: "bell.fill"
         case .notificationOff: "bell.slash.fill"
         case .calendar: "calendar"
@@ -117,7 +114,6 @@ enum AppIcon: String, CaseIterable, Identifiable {
         case .play: "再生"
         case .qrCode: "QRコード"
         case .qrScan: "QRを読む"
-        case .comment: "コメント"
         case .notification: "通知"
         case .notificationOff: "通知オフ"
         case .calendar: "日数"

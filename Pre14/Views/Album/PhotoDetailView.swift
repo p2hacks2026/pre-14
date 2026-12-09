@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// 04 写真の詳細（Figma「05 写真の詳細」）。左右にめくって、コメントを1回だけ書ける。
+/// 04 写真の詳細（Figma「05 写真の詳細」）。左右にめくって、いいところを1人1つ書ける。
 struct PhotoDetailView: View {
     let friendID: String
     let startPhotoID: String
     @EnvironmentObject private var friends: FriendsStore
+    @EnvironmentObject private var profileStore: ProfileStore
     @Environment(\.dismiss) private var dismiss
     @State private var selectedID: String
     @State private var showComposer = false
@@ -36,7 +37,7 @@ struct PhotoDetailView: View {
                     topBar
                     pager
                     meta(photo, friend: friend)
-                    comments(photo, friend: friend)
+                    goodPoints(photo, friend: friend)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 20)
@@ -46,8 +47,10 @@ struct PhotoDetailView: View {
         .safeAreaInset(edge: .bottom) { commentButton }
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showComposer) {
-            CommentComposerView { text in
-                friends.addMyComment(text, photoID: selectedID, friendID: friendID)
+            GoodPointComposerView { text in
+                if let myUID = profileStore.uid {
+                    friends.addGoodPoint(text, photoID: selectedID, friendID: friendID, myUID: myUID)
+                }
             }
             .presentationDetents([.height(320)])
             .appSheetStyle()
@@ -56,7 +59,7 @@ struct PhotoDetailView: View {
             Button("削除", role: .destructive) { deleteCurrent() }
             Button("キャンセル", role: .cancel) {}
         } message: {
-            Text("この写真と、そのコメントが削除されます。元には戻せません。")
+            Text("この写真と、そのいいところが削除されます。元には戻せません。")
         }
     }
 
@@ -83,7 +86,7 @@ struct PhotoDetailView: View {
             ForEach(photos) { photo in
                 PhotoThumb(photo: photo, cornerRadius: Radius.card)
                     .overlay(alignment: .topLeading) {
-                        if photo.isFirstMeeting { PhotoChip(text: "はじめまして").padding(12) }
+                        if photo.isFirst { PhotoChip(text: "はじめまして").padding(12) }
                     }
                     .tag(photo.id)
             }
@@ -135,23 +138,25 @@ struct PhotoDetailView: View {
         }
     }
 
-    private func comments(_ photo: AlbumPhoto, friend: Friend) -> some View {
+    private func goodPoints(_ photo: AlbumPhoto, friend: Friend) -> some View {
         VStack(spacing: 10) {
-            if let text = photo.friendComment {
-                PhotoCommentCard(name: "\(friend.name) のひと言", initial: friend.initial, colors: (friend.colors.from, 0xE9E4DA), text: text)
-            }
-            if let text = photo.myComment {
-                PhotoCommentCard(name: "あなたのひと言", initial: "", colors: (0xFF9B8E, 0xE9E4DA), text: text)
+            if let myUID = profileStore.uid {
+                if let text = photo.goodPoints[myUID] {
+                    PhotoGoodPointCard(name: "あなたのいいところ", initial: "", colors: (0xFF9B8E, 0xE9E4DA), text: text)
+                }
+                if let friendUID = friend.uid, let text = photo.goodPoints[friendUID] {
+                    PhotoGoodPointCard(name: "\(friend.name) のいいところ", initial: friend.initial, colors: (friend.colors.from, 0xE9E4DA), text: text)
+                }
             }
         }
     }
 
     @ViewBuilder
     private var commentButton: some View {
-        if let photo = current, photo.myComment == nil {
+        if let photo = current, let myUID = profileStore.uid, photo.goodPoints[myUID] == nil {
             VStack(spacing: 6) {
-                GlassPillButton(title: "コメントを書く") { showComposer = true }
-                Text("コメントは1枚につき1回だけ書けます")
+                GlassPillButton(title: "いいところを書く") { showComposer = true }
+                Text("いいところは写真ごとに1人1つ書けます")
                     .font(.system(size: 11))
                     .foregroundStyle(Color.appTextSub)
             }
@@ -172,8 +177,8 @@ struct PhotoDetailView: View {
     }
 }
 
-/// コメントの吹き出し（写真に付く、名前入りのコメント。DesignSystemのCommentBubbleとは別物）。
-struct PhotoCommentCard: View {
+/// 写真に付く、名前入りのいいところ。
+struct PhotoGoodPointCard: View {
     let name: String
     let initial: String
     let colors: (UInt32, UInt32)
@@ -197,35 +202,23 @@ struct PhotoCommentCard: View {
     }
 }
 
-/// 05 コメントを書く（Figma「23 コメントを書く」）。下から出るシート。
-struct CommentComposerView: View {
+/// 写真に相手のいいところを1件書くシート。
+struct GoodPointComposerView: View {
     let onSend: (String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
-    @FocusState private var focused: Bool
 
     var body: some View {
         VStack(spacing: 10) {
-            Text("ひと言コメント")
+            Text("いいところを書く")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Color.appText)
                 .padding(.top, 20)
-            Text("コメントは1枚につき1回だけ書けます")
+            Text("相手へのいいところは、写真ごとに1つ書けます")
                 .font(.system(size: 12))
                 .foregroundStyle(Color.appTextSub)
 
-            TextEditor(text: $text)
-                .focused($focused)
-                .scrollContentBackground(.hidden)
-                .font(.system(size: 15))
-                .foregroundStyle(Color.appText)
-                .tint(Color.appAccent)
-                .padding(10)
-                .frame(height: 110)
-                .glassBackground(RoundedRectangle(cornerRadius: 16))
-                .onChange(of: text) { _, value in
-                    if value.count > 100 { text = String(value.prefix(100)) }
-                }
+            InputField(label: "", placeholder: "例：やさしい", text: $text, maxLength: 12)
 
             PrimaryButton(title: "送る", isEnabled: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                 onSend(text)
@@ -234,6 +227,5 @@ struct CommentComposerView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 20)
-        .onAppear { focused = true }
     }
 }
