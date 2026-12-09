@@ -15,6 +15,8 @@ struct OnboardingView: View {
     let mode: Mode
     /// 保存に成功したあとに呼ぶ（編集のときは画面を閉じる）。初回は、保存されると画面が切り替わる。
     var onSaved: () -> Void = {}
+    /// ×ボタン（編集のときだけ出る）を押したときに呼ぶ。
+    var onClose: (() -> Void)?
     @EnvironmentObject private var store: ProfileStore
     @State private var profile: MyProfile
     @State private var isSaving = false
@@ -27,9 +29,10 @@ struct OnboardingView: View {
 
     private enum Field: Hashable { case name, id }
 
-    init(mode: Mode = .onboarding, profile: MyProfile = MyProfile(), onSaved: @escaping () -> Void = {}) {
+    init(mode: Mode = .onboarding, profile: MyProfile = MyProfile(), onSaved: @escaping () -> Void = {}, onClose: (() -> Void)? = nil) {
         self.mode = mode
         self.onSaved = onSaved
+        self.onClose = onClose
         _profile = State(initialValue: profile)
     }
 
@@ -42,13 +45,21 @@ struct OnboardingView: View {
                     Text(mode.title)
                         .textStyle(.titleMedium)
                         .foregroundStyle(Color.textMain)
-                    Text(mode.subtitle)
-                        .textStyle(.body)
-                        .foregroundStyle(Color.textSub)
-                        .multilineTextAlignment(.center)
+                    if mode == .onboarding {
+                        Text(mode.subtitle)
+                            .textStyle(.body)
+                            .foregroundStyle(Color.textSub)
+                            .multilineTextAlignment(.center)
+                    }
 
                     avatarPicker
                         .padding(.vertical, Spacing.s8)
+                    if mode == .edit {
+                        Button("アイコン写真を変更") { showIconPicker = true }
+                            .textStyle(.callout)
+                            .foregroundStyle(Color.accent)
+                            .frame(minHeight: 44)
+                    }
 
                     nameField
                     idField
@@ -57,6 +68,13 @@ struct OnboardingView: View {
                 .padding(.vertical, Spacing.s24)
             }
             .scrollDismissesKeyboard(.interactively)
+            .overlay(alignment: .topLeading) {
+                if mode == .edit, let onClose {
+                    IconButton(systemName: AppIcon.close.symbolName, label: "閉じる", action: onClose)
+                        .padding(.horizontal, Spacing.screen)
+                        .padding(.top, Spacing.s8)
+                }
+            }
         }
         .onAppear {
             guard !didLoadIcon else { return }

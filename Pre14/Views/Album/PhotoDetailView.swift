@@ -53,12 +53,11 @@ struct PhotoDetailView: View {
             .presentationDetents([.height(320)])
             .appSheetStyle()
         }
-        .alert("この写真を削除しますか？", isPresented: $showDeleteConfirm) {
-            Button("削除", role: .destructive) { deleteCurrent() }
-            Button("キャンセル", role: .cancel) {}
-        } message: {
-            Text("この写真と、そのいいところが削除されます。元には戻せません。")
-        }
+        .appConfirmDialog(
+            isPresented: $showDeleteConfirm,
+            title: "この写真を削除しますか？",
+            message: "この写真と、そのいいところが削除されます。元には戻せません。"
+        ) { deleteCurrent() }
     }
 
     // MARK: 部品

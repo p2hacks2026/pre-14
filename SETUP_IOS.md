@@ -139,3 +139,9 @@ firebase deploy --only firestore:rules,storage --project <project-id>
 - Myの「¡ 見つけられた N　一覧 ›」から開く。友達が自分のいいところを書いてくれた写真（`AlbumPhoto.friendWord` がある写真）を、全部の友達から集めて、新しい順に3列で並べる。写真の左下に友達の言葉（`WordChip`）、下に日付。上に「N枚」。写真を押すと、写真の詳細（その友達との写真の中を前後にめくれる）へ。
 - 言葉は、アルバムを読み込んだあとに入る（`FriendsStore.loadPhotos`）。サンプルの友達には、見た目確認用に1枚おきに入れてある。
 - Myは、まだ旧版の見た目。「一覧 ›」の行は、My v2（！¡の数と言葉の丸）ができたら、そちらの見出しに置き換える。
+
+## 写真を削除の確認（Figma 26）
+
+- 写真の詳細の「…」→「写真を削除」で、画面の真ん中に確認ダイアログを出す（旧：標準のアラート）。後ろを暗くし（`Color.dim`）、「削除」（赤い文字）と「キャンセル」（アクセントの縁）を縦に並べる。暗い部分を押すと閉じる。
+- ダイアログは `appConfirmDialog(isPresented:title:message:onConfirm:)`（`SheetStyle.swift`）。友達の削除（Figma 27）にも、同じ部品が使える（いまは標準のアラートのまま）。
+- 削除は、いまは「この端末で非表示」だけ（`FriendsStore.deletePhoto`）。Firestore／Storageの写真は消えず、相手の端末にも残る。ダイアログの文（「元には戻せません」）はFigmaのまま。実際に消すには、ルール（`photos` の `delete`）と、だれが消せるかの決めが要る。
