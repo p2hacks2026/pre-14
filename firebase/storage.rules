@@ -1,11 +1,7 @@
 rules_version = '2';
 
-// Storageのセキュリティルール（案）。Firebaseコンソール → Storage → ルール に貼って「公開」する。
-// このリポジトリからは自動では反映されない。保存場所は SETUP_IOS.md を参照。
-// 注意: エミュレーターでは試していない。コンソールの「ルールプレイグラウンド」で確認してから使うこと。
 service firebase.storage {
   match /b/{bucket}/o {
-
     function signedIn() {
       return request.auth != null;
     }
@@ -15,21 +11,33 @@ service firebase.storage {
         && request.resource.size < megabytes * 1024 * 1024;
     }
 
-    // アイコン写真: ログインしていれば誰でも読める（友達の表示に必要）。書けるのは本人だけ。
     match /users/{uid}/icon.jpg {
       allow read: if signedIn();
       allow write: if signedIn() && request.auth.uid == uid && isJpegUnder(2);
     }
 
-    // アルバムの写真: Firestoreの albums/{pairKey} のメンバーだけが読み書きできる。
-    match /albums/{pairKey}/photos/{fileName} {
-      function albumMember() {
+    match /albums/{albumId}/photos/{photoFile} {
+      function isAlbumMember() {
+        let album = firestore.get(
+          /databases/(default)/documents/albums/$(albumId)
+        );
         return signedIn()
-          && request.auth.uid in firestore.get(/databases/(default)/documents/albums/$(pairKey)).data.memberUIDs;
+          && album.data.memberUIDs is list
+          && album.data.memberUIDs.size() == 2
+          && request.auth.uid in album.data.memberUIDs;
       }
-      allow read: if albumMember();
-      allow create: if albumMember() && isJpegUnder(10);
-      allow delete: if albumMember();
+
+      function validPhotoFileName() {
+        return photoFile.matches('^[a-f0-9-]{36}\\.jpg$');
+      }
+
+      allow read: if isAlbumMember();
+      allow create, update: if isAlbumMember()
+        && validPhotoFileName()
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && request.resource.contentType == 'image/jpeg';
+      allow delete: if isAlbumMember();
     }
   }
 }
