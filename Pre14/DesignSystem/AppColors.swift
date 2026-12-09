@@ -61,6 +61,9 @@ enum AppGradient {
 }
 
 extension Color {
+    /// 確認ダイアログの後ろを暗くする膜（Figma: Dim。#0A1220 60%）
+    static let dim = Color(hex: 0x0A1220, opacity: 0.6)
+
     /// 0xRRGGBB の形で色を作る。グラデーションなど、変数にない色だけに使う。
     init(hex: UInt32, opacity: Double = 1) {
         self.init(
