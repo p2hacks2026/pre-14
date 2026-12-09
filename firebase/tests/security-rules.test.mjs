@@ -40,7 +40,7 @@ const albumData = {
 const photoData = {
   imagePath: photoPath,
   capturedAt: new Date('2026-01-01T00:00:00Z'),
-  postedAt: serverTimestamp(),
+  postedAt: new Date('2026-01-02T00:00:00Z'),
   postedByUID: 'member-a',
   isFirstMeeting: true,
 };
@@ -80,16 +80,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'albums', albumId), albumData);
     await setDoc(doc(db, 'albums', albumId, 'photos', photoId), {
       ...photoData,
-      postedAt: new Date('2026-01-02T00:00:00Z'),
     });
-    await setDoc(
-      doc(db, 'albums', albumId, 'photos', photoId, 'comments', 'comment-one'),
-      {
-        postedByUID: 'member-a',
-        text: 'Hello',
-        postedAt: new Date('2026-01-03T00:00:00Z'),
-      },
-    );
     await uploadBytes(ref(context.storage(), photoPath), imageBytes, {
       contentType: 'image/jpeg',
     });
@@ -102,14 +93,11 @@ describe('album Firestore access', () => {
     await assertSucceeds(getDoc(doc(db, 'albums', 'not-created-yet')));
   });
 
-  it('allows both members to read the album, photos, and comments', async () => {
+  it('allows both members to read the album and photos', async () => {
     for (const uid of albumData.memberUIDs) {
       const db = testEnvironment.authenticatedContext(uid).firestore();
       await assertSucceeds(getDoc(doc(db, 'albums', albumId)));
       await assertSucceeds(getDocs(collection(db, 'albums', albumId, 'photos')));
-      await assertSucceeds(
-        getDocs(collection(db, 'albums', albumId, 'photos', photoId, 'comments')),
-      );
     }
   });
 
@@ -126,9 +114,6 @@ describe('album Firestore access', () => {
     const outsiderDb = testEnvironment.authenticatedContext('outsider').firestore();
     await assertFails(getDoc(doc(outsiderDb, 'albums', albumId)));
     await assertFails(getDocs(collection(outsiderDb, 'albums', albumId, 'photos')));
-    await assertFails(
-      getDocs(collection(outsiderDb, 'albums', albumId, 'photos', photoId, 'comments')),
-    );
 
     const outsiderAlbums = query(
       collection(outsiderDb, 'albums'),
@@ -142,7 +127,7 @@ describe('album Firestore access', () => {
     await assertFails(getDoc(doc(unauthenticatedDb, 'albums', albumId)));
   });
 
-  it('allows members to create photos and comments but rejects outsider writes', async () => {
+  it('allows members to create photos and add only their own good point', async () => {
     const memberDb = testEnvironment.authenticatedContext('member-a').firestore();
     const newPhotoID = '00000000-0000-0000-0000-000000000002';
     const newPhotoPath = `albums/${albumId}/photos/${newPhotoID}.jpg`;
@@ -150,6 +135,7 @@ describe('album Firestore access', () => {
       ...photoData,
       imagePath: newPhotoPath,
       postedAt: serverTimestamp(),
+      goodPoints: { 'member-a': 'やさしい' },
     };
 
     await assertSucceeds(
@@ -163,35 +149,21 @@ describe('album Firestore access', () => {
         );
       }),
     );
+
     await assertSucceeds(
-      setDoc(
-        doc(memberDb, 'albums', albumId, 'photos', photoId, 'comments', 'member-comment'),
-        {
-          postedByUID: 'member-a',
-          text: 'A new comment',
-          postedAt: serverTimestamp(),
-        },
-      ),
+      updateDoc(doc(memberDb, 'albums', albumId, 'photos', photoId), {
+        goodPoints: { 'member-a': '聞き上手' },
+      }),
     );
     await assertFails(
-      setDoc(
-        doc(memberDb, 'albums', albumId, 'photos', photoId, 'comments', 'too-long-comment'),
-        {
-          postedByUID: 'member-a',
-          text: 'a'.repeat(2001),
-          postedAt: serverTimestamp(),
-        },
-      ),
+      updateDoc(doc(memberDb, 'albums', albumId, 'photos', photoId), {
+        goodPoints: { 'member-a': 'やさしい' },
+      }),
     );
     await assertFails(
-      setDoc(
-        doc(memberDb, 'albums', albumId, 'photos', photoId, 'comments', 'empty-comment'),
-        {
-          postedByUID: 'member-a',
-          text: '',
-          postedAt: serverTimestamp(),
-        },
-      ),
+      updateDoc(doc(memberDb, 'albums', albumId, 'photos', photoId), {
+        goodPoints: { 'member-a': 'あ'.repeat(13) },
+      }),
     );
 
     const outsiderDb = testEnvironment.authenticatedContext('outsider').firestore();
@@ -202,20 +174,13 @@ describe('album Firestore access', () => {
           ...memberPhotoData,
           imagePath: `albums/${albumId}/photos/outsider-photo.jpg`,
           postedByUID: 'outsider',
-          postedAt: serverTimestamp(),
         },
       ),
     );
-    await assertFails(
-      setDoc(
-        doc(outsiderDb, 'albums', albumId, 'photos', photoId, 'comments', 'outsider-comment'),
-        {
-          postedByUID: 'outsider',
-          text: 'Should be rejected',
-          postedAt: serverTimestamp(),
-        },
-      ),
-    );
+    await assertFails(updateDoc(
+      doc(outsiderDb, 'albums', albumId, 'photos', photoId),
+      { goodPoints: { outsider: 'やさしい' } },
+    ));
   });
 
   it('updates metAt to the first photo capture time, but not on later album edits', async () => {
@@ -237,6 +202,7 @@ describe('album Firestore access', () => {
           postedAt: serverTimestamp(),
           postedByUID: 'member-a',
           isFirstMeeting: true,
+          goodPoints: {},
         });
       }),
     );
@@ -251,7 +217,7 @@ describe('album Firestore access', () => {
     );
   });
 
-  it('validates optional photo caption, subject UID, and image path', async () => {
+  it('validates photo image path and good point length', async () => {
     const db = testEnvironment.authenticatedContext('member-a').firestore();
     const validID = '00000000-0000-0000-0000-000000000008';
     const validPath = `albums/${albumId}/photos/${validID}.jpg`;
@@ -265,8 +231,7 @@ describe('album Firestore access', () => {
           ...photoData,
           imagePath: validPath,
           postedAt: serverTimestamp(),
-          subjectUID: 'member-b',
-          caption: 'あ'.repeat(12),
+          goodPoints: { 'member-a': 'あ'.repeat(12) },
         });
       }),
     );
@@ -305,11 +270,11 @@ describe('album Firestore access', () => {
       },
       {
         id: '00000000-0000-0000-0000-000000000010',
-        subjectUID: 'outsider',
+        goodPoints: { 'member-a': '' },
       },
       {
         id: '00000000-0000-0000-0000-000000000011',
-        caption: 'あ'.repeat(13),
+        goodPoints: { 'member-a': 'あ'.repeat(13) },
       },
     ];
 
@@ -335,7 +300,7 @@ describe('goodPoints update on an existing photo', () => {
   const photoRef = (uid) =>
     doc(testEnvironment.authenticatedContext(uid).firestore(), 'albums', albumId, 'photos', photoId);
 
-  it('lets each member add only their own word, once', async () => {
+  it('lets both members add their own word to a legacy photo without goodPoints', async () => {
     await assertSucceeds(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'やさしい' }));
     await assertSucceeds(updateDoc(photoRef('member-b'), { 'goodPoints.member-b': 'おもしろい' }));
     await assertFails(updateDoc(photoRef('member-a'), { 'goodPoints.member-a': 'かきなおし' }));

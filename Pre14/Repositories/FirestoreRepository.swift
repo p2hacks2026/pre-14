@@ -41,23 +41,7 @@ enum FirestoreRepository {
         PhotoRepository.post(
             photos,
             to: albumID,
-            postedByUID: postedByUID,
-            completion: completion
-        )
-    }
-
-    static func addComment(
-        _ text: String,
-        to photoID: String,
-        in albumID: String,
-        postedByUID: String,
-        completion: @escaping Completion<String>
-    ) {
-        CommentRepository.add(
-            text,
-            to: photoID,
-            in: albumID,
-            postedByUID: postedByUID,
+            takenBy: postedByUID,
             completion: completion
         )
     }
@@ -70,11 +54,4 @@ enum FirestoreRepository {
         PhotoRepository.fetch(in: albumID, completion: completion)
     }
 
-    static func fetchComments(
-        for photoID: String,
-        in albumID: String,
-        completion: @escaping Completion<[PhotoComment]>
-    ) {
-        CommentRepository.fetch(for: photoID, in: albumID, completion: completion)
-    }
 }

@@ -32,7 +32,7 @@ push前に `git status` で `GoogleService-Info.plist` が含まれていない�
 
 ## Firestoreデータ構造
 
-アプリからは `Pre14/Repositories/FirestoreRepository.swift` を入口として使い、実処理はプロフィール・アルバム・写真・コメントごとのRepositoryに分ける。
+アプリからは `Pre14/Repositories/FirestoreRepository.swift` を入口として使い、実処理はプロフィール・アルバム・写真ごとのRepositoryに分ける。
 モデルとフィールド名を変更するときは、チーム全員でこの仕様を更新する。
 
 ```text
@@ -64,16 +64,10 @@ albums/{pairKey}
 albums/{pairKey}/photos/{photoID}
   imagePath: String
   capturedAt: Timestamp
-  postedAt: Timestamp
-  postedByUID: String
-  isFirstMeeting: Bool
-  subjectUID: String | null
-  caption: String | null
-
-albums/{pairKey}/photos/{photoID}/comments/{commentID}
-  postedByUID: String
-  text: String
-  postedAt: Timestamp
+  takenBy: String
+  isFirst: Bool
+  goodPoints:
+    <writerUID>: String // 1人につき1件、最大12文字
 ```
 
 - 友達の追加は、AirDropで送る招待リンク `pre14://invite?token=XXXX`（`token` は `invites` のドキュメントID）。「My」の共有ボタンで招待を作り、iOS標準の共有シートから送る。AirDropにはリンクだけ、メッセージなどには誘い文つきで渡す（`InviteShareSource`）。受け取った側でリンクを開くと、`InviteRepository.accept` で招待を使い、`createOrGetAlbum` で2人のアルバムができる。そのあと「◯◯と交換しました」を約1.5秒出して、その友達のプロフィールを開く（Prototype v2。以前の「はじめましてカメラ」への移動はやめた）。URLスキーム `pre14` は `project.yml` の `info` で登録している（`Config/Pre14-Info.plist` は `xcodegen generate` が作る）。
@@ -83,16 +77,17 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 - `zodiacSign`、`mbti`、`location`、`bio`は任意項目。所在地はGPSではなく、ユーザーが入力した地域名を保存する。
 - 写真はFirebase Storageの`albums/{pairKey}/photos/{photoID}.jpg`に保存し、FirestoreにはダウンロードURLではなく`imagePath`を保存する。
 - アイコン写真は長い辺512pxに縮めて、Firebase Storageの`users/{uid}/icon.jpg`に上書きで保存し、ダウンロードURLを`users/{uid}`の`iconURL`に入れる。アルバムの写真と同じく、`AppConfig.photoUploadEnabled`が`true`のときだけ上げる（`false`の間は端末内だけ）。
-- `lastUpdatedAt`はアルバム作成時は`null`とし、写真登録時だけサーバー時刻に更新する。コメント投稿時は更新しない。
+- `lastUpdatedAt`はアルバム作成時は`null`とし、写真登録時だけサーバー時刻に更新する。いいところの追加時は更新しない。
 - 写真の複数投稿は、選択順の配列で`postPhotos`に渡す（1回につき最大499枚）。全画像のアップロード後、Firestoreトランザクションで写真群を登録し、`firstPhotoID`が未設定なら選択順の先頭を初回写真にする。同時投稿では先にトランザクションが確定した投稿群が初回になる。アップロードまたは登録に失敗した場合は、その投稿群を登録せず、アップロード済み画像の削除も試みる。
 - カメラ撮影と写真ライブラリ選択のどちらも、JPEGデータと撮影日時を`postPhotos`へ渡す。同じFirestore登録処理を使う。
 - はじめまして写真が初めて登録されるとき、`firstPhotoID`と`metAt`を同じトランザクションで設定し、`metAt`にはその写真の`capturedAt`を保存する。以降の写真投稿では`metAt`は変更しない。
-- 写真の`subjectUID`は写っている相手のUIDで、アルバムメンバーのうち投稿者以外を指定する。`caption`は任意のひと言で、最大12文字。古い写真では両フィールドを省略できる。
-- コメント本文は空でない1〜2000文字。写真の`imagePath`は`albums/{pairKey}/photos/{photoID}.jpg`と一致させる。
-- `photos`は撮影日時の降順、`comments`は投稿日時の昇順、アルバムは`lastUpdatedAt`の降順で取得する。
+- 写真の`takenBy`は撮影したアルバムメンバーのUID。`isFirst`は初回写真かどうか。
+- `goodPoints`は書いた人のUIDをキーに、相手へのいいところを最大12文字で保存する。写真ごとに2人がそれぞれ1件ずつ追加でき、既存の自分の項目は上書きできない。
+- 写真の`imagePath`は`albums/{pairKey}/photos/{photoID}.jpg`と一致させる。
+- `photos`は撮影日時の降順、アルバムは`lastUpdatedAt`の降順で取得する。
 ## Firebaseセキュリティルールとテスト
 
-ルールファイルとEmulatorテスト一式は`firebase/`に置き、ルートの`firebase.json`からルールを参照する。デプロイ前にFirebase CLIで対象プロジェクトを確認する。未認証アクセスとアルバム非メンバーの読み書きは拒否し、Firestoreのアルバム・写真・コメントは`memberUIDs`の2人だけがアクセスできる。写真とコメントはメンバーの読み取り・新規作成のみ許可し、更新・削除は許可しない。ルールでは公開IDの形式、コメント本文（1〜2000文字）、写真の`imagePath`、`caption`（最大12文字）、`subjectUID`（投稿者以外のアルバムメンバー）を検証する。Storageのアルバム写真はJPEG形式・10 MiB以下、アイコンは本人のみ書き込み可能でJPEG形式・2 MiB未満に制限する。プロフィールは認証済みユーザーが読み取り、自分のプロフィールだけを書き込める。公開ID対応表は認証済みユーザーが個別取得できるが一覧取得はできない。
+ルールファイルとEmulatorテスト一式は`firebase/`に置き、ルートの`firebase.json`からルールを参照する。デプロイ前にFirebase CLIで対象プロジェクトを確認する。未認証アクセスとアルバム非メンバーの読み書きは拒否し、Firestoreのアルバム・写真は`memberUIDs`の2人だけがアクセスできる。写真はメンバーの読み取り・新規作成を許可し、追加の書き込みは`goodPoints`だけ許可する。ルールでは公開IDの形式、写真の`imagePath`、`takenBy`、`isFirst`、`goodPoints`（最大2件・各1〜12文字）を検証する。Storageのアルバム写真はJPEG形式・10 MiB以下、アイコンは本人のみ書き込み可能でJPEG形式・2 MiB未満に制限する。プロフィールは認証済みユーザーが読み取り、自分のプロフィールだけを書き込める。公開ID対応表は認証済みユーザーが個別取得できるが一覧取得はできない。
 
 EmulatorでのルールテストはNode.jsとJavaが必要。リポジトリのルートで次を実行する。
 
@@ -101,7 +96,7 @@ npm --prefix firebase install
 npm --prefix firebase run test:rules
 ```
 
-テストはメンバー2人、第三者、未認証ユーザーについて、Firestoreのアルバム・写真・コメントとStorage画像を確認する。招待の作成・トークン取得・受け取り、未作成アルバムの確認、友達プロフィールとアイコンの読み込み、公開ID・コメント・写真フィールドの入力チェックも含む。実Firebaseへ反映する場合は、意図したプロジェクトIDを確認したうえで実行する。
+テストはメンバー2人、第三者、未認証ユーザーについて、Firestoreのアルバム・写真とStorage画像を確認する。招待の作成・トークン取得・受け取り、未作成アルバムの確認、友達プロフィールとアイコンの読み込み、公開ID・いいところ・写真フィールドの入力チェックも含む。実Firebaseへ反映する場合は、意図したプロジェクトIDを確認したうえで実行する。
 
 ```bash
 firebase deploy --only firestore:rules,storage --project <project-id>

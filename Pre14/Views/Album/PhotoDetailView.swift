@@ -56,7 +56,7 @@ struct PhotoDetailView: View {
         .appConfirmDialog(
             isPresented: $showDeleteConfirm,
             title: "この写真を削除しますか？",
-            message: "この写真と、そのコメントが削除されます。元には戻せません。"
+            message: "この写真と、そのいいところが削除されます。元には戻せません。"
         ) { deleteCurrent() }
     }
 
@@ -135,9 +135,9 @@ struct PhotoDetailView: View {
         }
     }
 
-    /// 自分が書いた言葉（！＝相手の、いいところを見つけた）。旧データの myComment も出す。
-    private func mine(_ photo: AlbumPhoto) -> String? { photo.word ?? photo.myComment }
-    private func theirs(_ photo: AlbumPhoto) -> String? { photo.friendWord ?? photo.friendComment }
+    /// 自分が書いた言葉（！＝相手の、いいところを見つけた）。
+    private func mine(_ photo: AlbumPhoto) -> String? { photo.word }
+    private func theirs(_ photo: AlbumPhoto) -> String? { photo.friendWord }
 
     private func goodPoints(_ photo: AlbumPhoto, friend: Friend) -> some View {
         VStack(alignment: .leading, spacing: Spacing.gap) {

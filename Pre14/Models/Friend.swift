@@ -19,16 +19,15 @@ struct AlbumPhoto: Identifiable, Equatable {
     var isFirstMeeting = false
     /// 「出会って1か月」などの節目ラベル。nil のものは上のグリッドに出す。
     var milestone: String?
-    var friendComment: String?
-    var myComment: String?
     /// 撮るときに、相手について書いた「いいところ」（！・12文字まで）。端末内だけで、まだ相手には届かない。
-    /// 2人分を持つ形（`goodPoints`）はNotionで決まっていないので、いまは自分が書いた1つだけ。
     var word: String?
     /// 相手が書いた、自分のいいところ（¡）。
     var friendWord: String?
+    /// UIDごとの「相手のいいところ」。写真ごとに各ユーザーが1件ずつ持つ。
+    var goodPoints: [String: String] = [:]
 
     static func == (lhs: AlbumPhoto, rhs: AlbumPhoto) -> Bool {
-        lhs.id == rhs.id && lhs.myComment == rhs.myComment && lhs.friendComment == rhs.friendComment && lhs.word == rhs.word && lhs.friendWord == rhs.friendWord
+        lhs.id == rhs.id && lhs.word == rhs.word && lhs.friendWord == rhs.friendWord && lhs.goodPoints == rhs.goodPoints
     }
 }
 
@@ -105,9 +104,6 @@ extension Friend {
                     isFirstMeeting: index == 0,
                     milestone: milestone
                 )
-                if index == 0 {
-                    photo.friendComment = "はじめまして!! よろしくね"
-                }
                 // 見た目確認用：「¡ 見つけられた」の一覧に出るよう、1枚おきに友達の言葉を入れる
                 if index % 2 == 0 {
                     photo.friendWord = sampleWords[(index / 2 + seed) % sampleWords.count]

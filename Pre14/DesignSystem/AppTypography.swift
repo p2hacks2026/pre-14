@@ -20,7 +20,6 @@ enum AppTextStyle: CaseIterable {
     case body
     /// ボタンの文字・本文の強調 Medium 15・行間160%
     case bodyEmphasis
-    /// コメント本文・補足説明 Regular 13・行間160%
     case callout
     /// 節目ラベル・小見出し Bold 13・行間140%
     case label

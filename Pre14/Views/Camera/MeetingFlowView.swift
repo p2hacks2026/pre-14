@@ -13,7 +13,6 @@ struct MeetingFlowView: View {
     private enum Step {
         case camera
         case confirm(UIImage)
-        case greeting(UIImage)
     }
 
     @State private var step = Step.camera
@@ -33,14 +32,12 @@ struct MeetingFlowView: View {
                 image: image,
                 showsFrame: true,
                 onRetake: { step = .camera },
-                onDone: { step = .greeting($0) }
+                onDoneWithWord: { finished, goodPoint in
+                    friends.sendFirstPhoto(finished, goodPoint: goodPoint, to: friendID, myUID: profileStore.uid)
+                    invites.openFriendID = friendID
+                    dismiss()
+                }
             )
-        case .greeting(let image):
-            GreetingView(image: image, friendName: friendName) { greeting in
-                friends.sendFirstPhoto(image, greeting: greeting, to: friendID, myUID: profileStore.uid)
-                invites.openFriendID = friendID
-                dismiss()
-            }
         }
     }
 }
@@ -256,84 +253,6 @@ struct PhotoConfirmView: View {
                 .padding(.bottom, 8)
             }
         }
-    }
-}
-
-// MARK: - 13 あいさつを選ぶ
-
-struct GreetingView: View {
-    let image: UIImage
-    let friendName: String
-    let onSend: (String) -> Void
-
-    static let greetings = ["はじめまして!! よろしくね", "こちらこそ!! よろしく!"]
-    @State private var selected = 0
-
-    var body: some View {
-        ZStack {
-            ScreenBackground(glows: GlowPreset.onboarding)
-
-            VStack(spacing: 12) {
-                Text("はじめましての1枚が撮れました！")
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundStyle(Color.appText)
-                    .padding(.top, 24)
-                Text("ひと言そえて、はじめましてを\(friendName)に送ろう")
-                    .font(.system(size: 13))
-                    .foregroundStyle(Color.appTextSub)
-                    .multilineTextAlignment(.center)
-
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 300, height: 300)
-                    .clipShape(RoundedRectangle(cornerRadius: Radius.card))
-                    .padding(.vertical, 8)
-
-                VStack(spacing: 0) {
-                    ForEach(Self.greetings.indices, id: \.self) { index in
-                        if index > 0 {
-                            Rectangle().fill(Color.appGlassStroke).frame(height: 1).padding(.horizontal, 16)
-                        }
-                        Button { selected = index } label: {
-                            HStack(spacing: 12) {
-                                RadioMark(isOn: selected == index)
-                                Text(Self.greetings[index])
-                                    .font(.system(size: 15, weight: selected == index ? .semibold : .regular))
-                                    .foregroundStyle(Color.appText)
-                                Spacer()
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 14)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-                .glassBackground(RoundedRectangle(cornerRadius: Radius.card))
-                .padding(.horizontal, 20)
-
-                Spacer(minLength: 0)
-            }
-        }
-        .safeAreaInset(edge: .bottom) {
-            PrimaryButton(title: "送る") { onSend(Self.greetings[selected]) }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
-        }
-    }
-}
-
-/// ラジオボタン（選ぶとコーラルで塗る）。
-struct RadioMark: View {
-    let isOn: Bool
-
-    var body: some View {
-        ZStack {
-            Circle().strokeBorder(isOn ? Color.appAccent : Color.appTextSub, lineWidth: 1.5)
-            if isOn { Circle().fill(Color.appAccent).padding(2) }
-        }
-        .frame(width: 24, height: 24)
     }
 }
 

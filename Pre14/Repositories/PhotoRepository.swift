@@ -5,10 +5,10 @@ enum PhotoRepository {
     static func post(
         _ photos: [PhotoUploadInput],
         to albumID: String,
-        postedByUID: String,
+        takenBy: String,
         completion: @escaping FirestoreRepository.Completion<[PhotoSubmissionReceipt]>
     ) {
-        guard Firebase.auth.currentUser?.uid == postedByUID else {
+        guard Firebase.auth.currentUser?.uid == takenBy else {
             completion(.failure(FirestoreRepositoryError.notCurrentUser))
             return
         }
@@ -18,6 +18,14 @@ enum PhotoRepository {
         }
         guard photos.allSatisfy({ !$0.jpegData.isEmpty }) else {
             completion(.failure(FirestoreRepositoryError.emptyPhotoData))
+            return
+        }
+        guard photos.allSatisfy({ photo in
+            guard let goodPoint = photo.goodPoint else { return true }
+            let trimmed = goodPoint.trimmingCharacters(in: .whitespacesAndNewlines)
+            return !trimmed.isEmpty && trimmed.count <= 12
+        }) else {
+            completion(.failure(FirestoreRepositoryError.invalidGoodPoint))
             return
         }
 
@@ -35,7 +43,7 @@ enum PhotoRepository {
             case .failure(let error):
                 completion(.failure(error))
             case .success:
-                register(pendingPhotos, in: albumID, postedByUID: postedByUID) { result in
+                register(pendingPhotos, in: albumID, takenBy: takenBy) { result in
                     switch result {
                     case .success(let firstPhotoID):
                         let receipts = pendingPhotos.map {
@@ -66,11 +74,43 @@ enum PhotoRepository {
         byUID uid: String,
         completion: @escaping FirestoreRepository.Completion<Void>
     ) {
-        Firebase.db.collection("albums").document(albumID)
-            .collection("photos").document(photoID)
-            .updateData(["goodPoints.\(uid)": word]) { error in
-                if let error { completion(.failure(error)) } else { completion(.success(())) }
+        guard Firebase.auth.currentUser?.uid == uid else {
+            completion(.failure(FirestoreRepositoryError.notCurrentUser))
+            return
+        }
+        let trimmed = String(word.trimmingCharacters(in: .whitespacesAndNewlines).prefix(12))
+        guard !trimmed.isEmpty else {
+            completion(.failure(FirestoreRepositoryError.invalidGoodPoint))
+            return
+        }
+
+        let albumReference = Firebase.db.collection("albums").document(albumID)
+        let photoReference = albumReference.collection("photos").document(photoID)
+        Firebase.db.runTransaction({ transaction, errorPointer -> Any? in
+            do {
+                let albumSnapshot = try transaction.getDocument(albumReference)
+                guard albumSnapshot.exists,
+                      let memberUIDs = albumSnapshot.data()?["memberUIDs"] as? [String],
+                      memberUIDs.contains(uid) else {
+                    throw FirestoreRepositoryError.notAlbumMember
+                }
+                let photoSnapshot = try transaction.getDocument(photoReference)
+                guard photoSnapshot.exists else {
+                    throw FirestoreRepositoryError.photoNotFound
+                }
+                let goodPoints = photoSnapshot.data()?["goodPoints"] as? [String: String] ?? [:]
+                guard goodPoints[uid] == nil else {
+                    throw FirestoreRepositoryError.goodPointAlreadyExists
+                }
+                transaction.updateData(["goodPoints.\(uid)": trimmed], forDocument: photoReference)
+                return nil
+            } catch {
+                errorPointer?.pointee = error as NSError
+                return nil
             }
+        }, completion: { _, error in
+            if let error { completion(.failure(error)) } else { completion(.success(())) }
+        })
     }
 
     static func fetch(
@@ -97,7 +137,7 @@ enum PhotoRepository {
     private static func register(
         _ photos: [PhotoUploadTask],
         in albumID: String,
-        postedByUID: String,
+        takenBy: String,
         completion: @escaping FirestoreRepository.Completion<String>
     ) {
         let albumReference = Firebase.db.collection("albums").document(albumID)
@@ -108,7 +148,7 @@ enum PhotoRepository {
                       let memberUIDs = albumSnapshot.data()?["memberUIDs"] as? [String] else {
                     throw FirestoreRepositoryError.albumNotFound
                 }
-                guard memberUIDs.contains(postedByUID) else {
+                guard memberUIDs.contains(takenBy) else {
                     throw FirestoreRepositoryError.notAlbumMember
                 }
 
@@ -130,12 +170,17 @@ enum PhotoRepository {
                         "imagePath": photo.imagePath,
                         "capturedAt": Timestamp(date: photo.input.capturedAt),
                         "postedAt": FieldValue.serverTimestamp(),
-                        "postedByUID": postedByUID,
+                        "postedByUID": takenBy,
                         "isFirstMeeting": photo.id == firstPhotoID
                     ]
-                    if let word = photo.input.word, !word.isEmpty {
-                        data["goodPoints"] = [postedByUID: word]
+                    let goodPoints: [String: String]
+                    if let goodPoint = photo.input.goodPoint {
+                        let trimmed = goodPoint.trimmingCharacters(in: .whitespacesAndNewlines)
+                        goodPoints = [takenBy: trimmed]
+                    } else {
+                        goodPoints = [:]
                     }
+                    data["goodPoints"] = goodPoints
                     transaction.setData(data, forDocument: photoReference)
                 }
 
@@ -154,4 +199,5 @@ enum PhotoRepository {
             }
         })
     }
+
 }
