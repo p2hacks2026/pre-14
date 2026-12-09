@@ -13,6 +13,8 @@ enum FirestoreRepositoryError: LocalizedError {
     case photoNotFound
     case invalidPhotoBatch
     case emptyPhotoData
+    case invalidGoodPoint
+    case goodPointAlreadyExists
     case missingTransactionResult
 
     var errorDescription: String? {
@@ -41,6 +43,10 @@ enum FirestoreRepositoryError: LocalizedError {
             return "A photo submission must contain between 1 and 499 photos."
         case .emptyPhotoData:
             return "A photo submission contains empty image data."
+        case .invalidGoodPoint:
+            return "いいところは1〜12文字で入力してください。"
+        case .goodPointAlreadyExists:
+            return "この写真へのいいところは既に書かれています。"
         case .missingTransactionResult:
             return "The Firestore transaction completed without returning its result."
         }

@@ -35,29 +35,29 @@ enum FirestoreRepository {
     static func postPhotos(
         _ photos: [PhotoUploadInput],
         to albumID: String,
-        postedByUID: String,
+        takenBy: String,
         completion: @escaping Completion<[PhotoSubmissionReceipt]>
     ) {
         PhotoRepository.post(
             photos,
             to: albumID,
-            postedByUID: postedByUID,
+            takenBy: takenBy,
             completion: completion
         )
     }
 
-    static func addComment(
+    static func addGoodPoint(
         _ text: String,
         to photoID: String,
         in albumID: String,
-        postedByUID: String,
-        completion: @escaping Completion<String>
+        writtenByUID: String,
+        completion: @escaping Completion<Void>
     ) {
-        CommentRepository.add(
+        PhotoRepository.addGoodPoint(
             text,
             to: photoID,
             in: albumID,
-            postedByUID: postedByUID,
+            writtenByUID: writtenByUID,
             completion: completion
         )
     }
@@ -70,11 +70,4 @@ enum FirestoreRepository {
         PhotoRepository.fetch(in: albumID, completion: completion)
     }
 
-    static func fetchComments(
-        for photoID: String,
-        in albumID: String,
-        completion: @escaping Completion<[PhotoComment]>
-    ) {
-        CommentRepository.fetch(for: photoID, in: albumID, completion: completion)
-    }
 }

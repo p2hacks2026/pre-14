@@ -16,17 +16,14 @@ struct AlbumPhoto: Identifiable, Equatable {
     /// 端末内の写真。nil のときは `colors` のグラデーションで表示する。
     var image: UIImage?
     var takenAt: Date
-    var isFirstMeeting = false
+    var isFirst = false
     /// 「出会って1か月」などの節目ラベル。nil のものは上のグリッドに出す。
     var milestone: String?
-    var friendComment: String?
-    var myComment: String?
-    /// 撮るときに、相手について書いた「いいところ」（！・12文字まで）。端末内だけで、まだ相手には届かない。
-    /// 2人分を持つ形（`goodPoints`）はNotionで決まっていないので、いまは自分が書いた1つだけ。
-    var word: String?
+    /// UIDごとの「相手のいいところ」。写真ごとに各ユーザーが1件ずつ持つ。
+    var goodPoints: [String: String] = [:]
 
     static func == (lhs: AlbumPhoto, rhs: AlbumPhoto) -> Bool {
-        lhs.id == rhs.id && lhs.myComment == rhs.myComment && lhs.friendComment == rhs.friendComment && lhs.word == rhs.word
+        lhs.id == rhs.id && lhs.goodPoints == rhs.goodPoints
     }
 }
 
@@ -99,12 +96,9 @@ extension Friend {
                     id: "sample-\(seed)-\(index)",
                     colors: palette[(index + seed) % palette.count],
                     takenAt: day(max(0, metDaysAgo - index * 3)),
-                    isFirstMeeting: index == 0,
+                    isFirst: index == 0,
                     milestone: milestone
                 )
-                if index == 0 {
-                    photo.friendComment = "はじめまして!! よろしくね"
-                }
                 return photo
             }
         }
