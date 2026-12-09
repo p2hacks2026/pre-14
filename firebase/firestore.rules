@@ -24,13 +24,17 @@ service cloud.firestore {
       allow write: if signedIn() && request.auth.uid == uid;
     }
 
-    // 公開IDの対応表: 自分のIDだけ作成・更新・削除できる。
+    // 公開IDの対応表: キーは小文字にそろえる（大文字小文字を区別せず重複を防ぐ）。
+    // 自分のIDだけ作成・更新・削除できる。作成・更新は、自分の users の publicID と一致するときだけ。
     match /publicIDs/{publicID} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && publicID == getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.publicID.lower();
       allow update: if signedIn()
         && resource.data.uid == request.auth.uid
-        && request.resource.data.uid == request.auth.uid;
+        && request.resource.data.uid == request.auth.uid
+        && publicID == getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.publicID.lower();
       allow delete: if signedIn() && resource.data.uid == request.auth.uid;
     }
 
