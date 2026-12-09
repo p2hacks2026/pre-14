@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// 00 はじめての設定。編集（My → 編集）でも使い回す。見た目はFigma「00 はじめての設定」。
+/// 00 はじめての設定。編集（My → 編集）でも使い回す。見た目はFigma Prototype v2「00 はじめての設定」。
+/// 入力するのは、アイコン写真・名前・IDの3つだけ（v2で所在地・星座・MBTI・一言はなくした）。
 struct OnboardingView: View {
     enum Mode {
         case onboarding
@@ -24,7 +25,7 @@ struct OnboardingView: View {
     @State private var showIconPicker = false
     @FocusState private var focused: Field?
 
-    private enum Field: Hashable { case name, id, location, bio }
+    private enum Field: Hashable { case name, id }
 
     init(mode: Mode = .onboarding, profile: MyProfile = MyProfile(), onSaved: @escaping () -> Void = {}) {
         self.mode = mode
@@ -51,8 +52,6 @@ struct OnboardingView: View {
 
                     nameField
                     idField
-                    optionalRow
-                    bioField
                 }
                 .padding(.horizontal, Spacing.screen)
                 .padding(.vertical, Spacing.s24)
@@ -104,25 +103,22 @@ struct OnboardingView: View {
 
     // MARK: 部品
 
-    /// アイコン（Figma「19 プロフィールの編集」）。押すと「21 アイコン写真の変更」のシートを出す。
+    /// アイコン（Figma「00 はじめての設定」の Avatar picker）。88ptのアバターに40ptのカメラボタンを重ねる。
+    /// どちらを押しても「21 アイコン写真の変更」のシートを出す。
     private var avatarPicker: some View {
-        VStack(spacing: Spacing.s8) {
-            Button { showIconPicker = true } label: {
-                Avatar(
-                    initial: profile.initial.isEmpty ? "？" : profile.initial,
-                    image: icon.map { Image(uiImage: $0) },
-                    size: 88
-                )
-            }
-            .buttonStyle(.plain)
-            .overlay(alignment: .bottomTrailing) {
-                IconButton(systemName: AppIcon.camera.symbolName, label: "アイコン写真を変更", size: 32) { showIconPicker = true }
-                    .offset(x: Spacing.s4, y: Spacing.s4)
-            }
-            Button("アイコン写真を変更") { showIconPicker = true }
-                .textStyle(.caption)
-                .foregroundStyle(Color.accent)
-                .buttonStyle(.plain)
+        Button { showIconPicker = true } label: {
+            Avatar(
+                initial: profile.initial.isEmpty ? "？" : profile.initial,
+                image: icon.map { Image(uiImage: $0) },
+                size: 88
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("アイコン写真")
+        .accessibilityHint("押すとアイコン写真を変更できます")
+        .overlay(alignment: .bottomTrailing) {
+            IconButton(systemName: AppIcon.camera.symbolName, label: "アイコン写真を変更", size: 40) { showIconPicker = true }
+                .offset(x: Spacing.s4, y: Spacing.s4)
         }
     }
 
@@ -149,41 +145,13 @@ struct OnboardingView: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .keyboardType(.asciiCapable)
-                .submitLabel(.next)
-                .onSubmit { focused = .location }
+                .submitLabel(.done)
+                .onSubmit { focused = nil }
                 .onChange(of: profile.publicID) { _, value in
                     // 使えない文字は取り除き、20文字までにする
                     let cleaned = String(value.filter { MyProfile.idAllowed.contains($0) }.prefix(MyProfile.idMaxLength))
                     if cleaned != value { profile.publicID = cleaned }
                 }
-                .glassInput()
-        }
-    }
-
-    private var optionalRow: some View {
-        HStack(alignment: .top, spacing: Spacing.s8) {
-            LabeledField(title: "所在地（任意）") {
-                TextField("", text: $profile.location, prompt: placeholder("函館市"))
-                    .focused($focused, equals: .location)
-                    .submitLabel(.next)
-                    .onSubmit { focused = .bio }
-                    .glassInput()
-            }
-            LabeledField(title: "星座（任意）") {
-                PullDownField(selection: $profile.zodiacSign, options: Zodiac.all, title: "星座")
-            }
-            LabeledField(title: "MBTI（任意）") {
-                PullDownField(selection: $profile.mbti, options: MBTI.all, title: "MBTI")
-            }
-        }
-    }
-
-    private var bioField: some View {
-        LabeledField(title: "一言（任意）") {
-            TextField("", text: $profile.bio, prompt: placeholder("よろしくね！"))
-                .focused($focused, equals: .bio)
-                .submitLabel(.done)
-                .onSubmit { focused = nil }
                 .glassInput()
         }
     }
@@ -229,39 +197,6 @@ private extension View {
             .padding(.horizontal, Spacing.s16)
             .frame(minHeight: 48)
             .glassSurface(in: RoundedRectangle(cornerRadius: Radius.md))
-    }
-}
-
-/// OS標準のプルダウン（Menu + Picker）。空文字 = 未選択。
-private struct PullDownField: View {
-    @Binding var selection: String
-    let options: [String]
-    let title: String
-
-    var body: some View {
-        Menu {
-            Picker(title, selection: $selection) {
-                Text("未選択").tag("")
-                ForEach(options, id: \.self) { option in
-                    Text(option).tag(option)
-                }
-            }
-        } label: {
-            HStack(spacing: Spacing.s4) {
-                Text(selection.isEmpty ? "未選択" : selection)
-                    .foregroundStyle(selection.isEmpty ? Color.textSub : Color.textMain)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                Spacer(minLength: 0)
-                Image(icon: .expand)
-                    .iconStyle(.small)
-                    .foregroundStyle(Color.textSub)
-            }
-            .textStyle(.body)
-            .padding(.horizontal, Spacing.s16)
-            .frame(minHeight: 48)
-            .glassSurface(in: RoundedRectangle(cornerRadius: Radius.md))
-        }
     }
 }
 
