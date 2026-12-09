@@ -89,6 +89,7 @@ extension Friend {
         let now = Date()
         func day(_ offset: Int) -> Date { Calendar.current.date(byAdding: .day, value: -offset, to: now) ?? now }
 
+        let sampleWords = ["やさしい", "おもしろい", "オシャレ", "聞き上手", "話しやすい", "がんばりや"]
         func photos(_ count: Int, seed: Int, metDaysAgo: Int) -> [AlbumPhoto] {
             let palette: [GradientPair] = [
                 GradientPair(from: 0x2E5A7A, to: 0xFF9B8E), GradientPair(from: 0x1F3B57, to: 0x5FA8D3),
@@ -106,6 +107,10 @@ extension Friend {
                 )
                 if index == 0 {
                     photo.friendComment = "はじめまして!! よろしくね"
+                }
+                // 見た目確認用：「¡ 見つけられた」の一覧に出るよう、1枚おきに友達の言葉を入れる
+                if index % 2 == 0 {
+                    photo.friendWord = sampleWords[(index / 2 + seed) % sampleWords.count]
                 }
                 return photo
             }
