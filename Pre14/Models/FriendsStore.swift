@@ -261,6 +261,14 @@ final class FriendsStore: ObservableObject {
 
     func deletePhoto(photoID: String, friendID: String) {
         guard let f = friends.firstIndex(where: { $0.id == friendID }) else { return }
+        if let removed = friends[f].photos.first(where: { $0.id == photoID }) {
+            // 数え直さず、消した写真ぶんだけ引く（サンプルの友達の固定の数も壊さない）
+            if removed.word != nil { friends[f].found = max(0, friends[f].found - 1) }
+            if let theirs = removed.friendWord {
+                friends[f].foundBy = max(0, friends[f].foundBy - 1)
+                if let i = friends[f].receivedWords.firstIndex(of: theirs) { friends[f].receivedWords.remove(at: i) }
+            }
+        }
         friends[f].photos.removeAll { $0.id == photoID }
         // Firestore／Storageの削除ができるまでは、この端末で非表示にして、読み込み直しで戻らないようにする
         defaults.set(Array(hiddenPhotoIDs.union([photoID])), forKey: hiddenPhotosKey)
