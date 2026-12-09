@@ -58,7 +58,10 @@ struct HomeView: View {
             }
         }
         .sheet(isPresented: $showMy) {
-            MyView()
+            MyView { friendID, photoID in
+                showMy = false
+                path = [.album(friendID), .photo(friendID, photoID)]
+            }
         }
         .fullScreenCover(isPresented: $showCamera) {
             PhotoWordFlow { friendID, image, word in
