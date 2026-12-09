@@ -33,15 +33,15 @@ struct PhotoDetailView: View {
             ScreenBackground(glows: GlowPreset.home)
 
             if let friend, let photo = current {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Spacing.s12) {
                     topBar
                     pager
                     meta(photo, friend: friend)
                     goodPoints(photo, friend: friend)
                     Spacer(minLength: 0)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
+                .padding(.horizontal, Spacing.screen)
+                .padding(.top, Spacing.s8)
             }
         }
         .safeAreaInset(edge: .bottom) { writeButton }
@@ -84,7 +84,7 @@ struct PhotoDetailView: View {
             ForEach(photos) { photo in
                 PhotoThumb(photo: photo, cornerRadius: Radius.card)
                     .overlay(alignment: .topLeading) {
-                        if photo.isFirstMeeting { PhotoChip(text: "はじめまして").padding(12) }
+                        if photo.isFirstMeeting { PhotoChip(text: "はじめまして").padding(Spacing.s12) }
                     }
                     .tag(photo.id)
             }
@@ -97,9 +97,9 @@ struct PhotoDetailView: View {
                 Spacer()
                 arrow("chevron.right", enabled: index < photos.count - 1) { move(1) }
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, Spacing.s8)
         }
-        .overlay(alignment: .bottom) { dots.padding(.bottom, 12) }
+        .overlay(alignment: .bottom) { dots.padding(.bottom, Spacing.s12) }
     }
 
     private func arrow(_ systemName: String, enabled: Bool, action: @escaping () -> Void) -> some View {
@@ -109,7 +109,7 @@ struct PhotoDetailView: View {
     }
 
     private var dots: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Spacing.s4) {
             ForEach(photos.indices.prefix(8), id: \.self) { dot in
                 Circle()
                     .fill(dot == index ? Color.accent : Color.textMain.opacity(0.4))
@@ -126,7 +126,7 @@ struct PhotoDetailView: View {
 
     private func meta(_ photo: AlbumPhoto, friend: Friend) -> some View {
         let days = max(0, (Calendar.current.dateComponents([.day], from: friend.metAt, to: photo.takenAt).day ?? 0) + 1)
-        return HStack(spacing: 8) {
+        return HStack(spacing: Spacing.s8) {
             Text(Self.dateFormat.string(from: photo.takenAt))
                 .textStyle(.bodyEmphasis)
                 .foregroundStyle(Color.textMain)
