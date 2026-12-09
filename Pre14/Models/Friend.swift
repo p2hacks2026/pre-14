@@ -57,9 +57,11 @@ struct Friend: Identifiable, Equatable {
 
     var subtitle: String { "出会って\(daysSinceMet)日・写真\(photos.count)枚" }
 
-    /// アルバム上部のグリッドに出す写真（先頭が大きいカード、続く4枚が小さいカード）。
-    var heroPhoto: AlbumPhoto? { photos.first }
-    var topTiles: [AlbumPhoto] { Array(photos.dropFirst().prefix(4)) }
+    /// 撮った日時の古い順に並べた写真（友達との写真・写真の詳細で使う）。
+    var photosOldestFirst: [AlbumPhoto] { photos.sorted { $0.takenAt < $1.takenAt } }
+
+    /// いちばん古い1枚（ホームの友達カードの左に出す「最初の写真」）。
+    var heroPhoto: AlbumPhoto? { photos.min { $0.takenAt < $1.takenAt } }
 
     /// 足した写真を、どの節目にまとめるか（出会った日からの経過で決める）。
     /// 節目ラベルの本実装（Notion「2人のアルバム：節目ラベル」）ができたら、そちらに置き換える。
@@ -72,27 +74,6 @@ struct Friend: Identifiable, Equatable {
         default: return "出会って\(days / 365)年"
         }
     }
-
-    /// 節目ごとのまとまり（上のグリッドに出した写真は含めない）。
-    var milestoneSections: [MilestoneSection] {
-        var sections: [MilestoneSection] = []
-        for photo in photos.dropFirst(5) {
-            guard let label = photo.milestone else { continue }
-            if let index = sections.firstIndex(where: { $0.label == label }) {
-                sections[index].photos.append(photo)
-            } else {
-                sections.append(MilestoneSection(label: label, date: photo.takenAt, photos: [photo]))
-            }
-        }
-        return sections
-    }
-}
-
-struct MilestoneSection: Identifiable {
-    var id: String { label }
-    let label: String
-    let date: Date
-    var photos: [AlbumPhoto]
 }
 
 extension Friend {
