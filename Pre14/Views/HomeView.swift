@@ -152,12 +152,17 @@ private struct HomeCameraFlow: View {
     }
 
     @State private var step = Step.camera
+    @EnvironmentObject private var friends: FriendsStore
+
+    /// 写真がまだない友達が1人でもいれば、「はじめまして」の枠を重ねて見せる。
+    private var showsFrame: Bool { friends.friends.contains { $0.photos.isEmpty } }
 
     var body: some View {
         switch step {
         case .camera:
             MeetCameraView(
                 caption: "友達と一緒に写真を撮ろう",
+                showsFrame: showsFrame,
                 allowsLibrary: false,
                 onCaptured: { step = .confirm($0) },
                 onClose: { dismiss() }
@@ -165,6 +170,8 @@ private struct HomeCameraFlow: View {
         case .confirm(let image):
             PhotoConfirmView(
                 image: image,
+                showsFrame: showsFrame,
+                bakesFrame: false,
                 onRetake: { step = .camera },
                 onDone: { step = .pick($0) }
             )
@@ -172,7 +179,9 @@ private struct HomeCameraFlow: View {
             FriendPickerView(
                 onBack: { step = .confirm(image) },
                 onPick: { friendID in
-                    onPicked(friendID, image)
+                    // 選んだ友達に写真がまだないときだけ、枠を焼き込む
+                    let isFirst = friends.friend(id: friendID)?.photos.isEmpty ?? false
+                    onPicked(friendID, showsFrame && isFirst ? image.withCameraFrame() : image)
                     dismiss()
                 }
             )
