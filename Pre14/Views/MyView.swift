@@ -1,34 +1,57 @@
 import SwiftUI
 
-/// 02 My（プロフィール）。Figma「03 My」からQRは除き、AirDropで友達を招待するボタンにしてある。
+/// 03 My（Figma Prototype v2「03 My」）。
+/// アイコン・名前・@IDを中央に、「！ 見つけた」「¡ 見つけられた」の数と、もらった言葉の丸。丸を押すとその写真の詳細へ。
+/// 右上の共有ボタンから、AirDropなどで友達を招待する。
 struct MyView: View {
+    /// 丸を押したときの処理（友達ID、写真ID）。
+    var onOpenPhoto: (String, String) -> Void = { _, _ in }
+
     @EnvironmentObject private var store: ProfileStore
+    @EnvironmentObject private var friends: FriendsStore
     @Environment(\.dismiss) private var dismiss
     @State private var isEditing = false
     @State private var shareItem: ShareItem?
     @State private var isPreparingInvite = false
     @State private var inviteError: String?
 
+    /// もらった言葉（¡）と、その写真。友達ごとの写真を、新しい順に並べる。
+    private var receivedWords: [(word: String, friendID: String, photoID: String)] {
+        friends.friends
+            .flatMap { friend in
+                friend.photos.compactMap { photo in
+                    photo.friendWord.map { (word: $0, friendID: friend.id, photoID: photo.id, takenAt: photo.takenAt) }
+                }
+            }
+            .sorted { $0.takenAt > $1.takenAt }
+            .map { ($0.word, $0.friendID, $0.photoID) }
+    }
+
     var body: some View {
         let profile = store.profile ?? MyProfile()
+        let words = receivedWords
 
-        ZStack(alignment: .top) {
-            ScreenBackground(glows: GlowPreset.my)
+        ZStack {
+            AppBackground(glow: .profile)
 
-            VStack(alignment: .leading, spacing: 14) {
-                topBar
-                header(profile)
-                InfoCard(rows: [
-                    ("所在地", profile.location),
-                    ("星座", profile.zodiacSign),
-                    ("MBTI", profile.mbti),
-                    ("一言", profile.bio),
-                ])
-                inviteSection
-                Spacer(minLength: 0)
+            ScrollView {
+                VStack(spacing: Spacing.s24) {
+                    header(profile)
+                    counts(found: friends.friends.reduce(0) { $0 + $1.found },
+                           foundBy: friends.friends.reduce(0) { $0 + $1.foundBy })
+                    wordBubbles(words)
+                    if let inviteError {
+                        Text(inviteError)
+                            .textStyle(.caption)
+                            .foregroundStyle(Color.danger)
+                            .multilineTextAlignment(.center)
+                    }
+                }
+                .padding(.horizontal, Spacing.screen)
+                .padding(.top, Spacing.s40 + Spacing.s24)
+                .padding(.bottom, Spacing.s24)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
+            .overlay(alignment: .top) { topBar }
         }
         .sheet(isPresented: $isEditing) {
             OnboardingView(mode: .edit, profile: profile) { isEditing = false }
@@ -40,53 +63,64 @@ struct MyView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 8) {
-            GlassCircleButton(systemName: "xmark") { dismiss() }
+        HStack(spacing: Spacing.s8) {
+            IconButton(systemName: AppIcon.close.symbolName, label: "閉じる") { dismiss() }
             Spacer()
             Button("編集") { isEditing = true }
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(Color.appText)
-                .padding(.horizontal, 16)
-                .frame(height: 34)
-                .glassBackground(Capsule())
-            IconButton(systemName: "square.and.arrow.up", label: "友達を招待") { startInvite() }
+                .textStyle(.bodyEmphasis)
+                .foregroundStyle(Color.textMain)
+                .padding(.horizontal, Spacing.s16)
+                .frame(height: 44)
+                .glassSurface(in: Capsule())
+            IconButton(systemName: AppIcon.share.symbolName, label: "友達を招待") { startInvite() }
+                .disabled(isPreparingInvite)
         }
+        .padding(.horizontal, Spacing.screen)
+        .padding(.top, Spacing.s8)
     }
 
     private func header(_ profile: MyProfile) -> some View {
-        HStack(spacing: 16) {
-            AvatarView(initial: profile.initial, colors: (0xFF9B8E, 0xE9E4DA), size: 80, image: store.icon)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(profile.name)
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(Color.appText)
-                Text("@\(profile.publicID)")
-                    .font(.system(size: 15))
-                    .foregroundStyle(Color.appTextSub)
-            }
+        VStack(spacing: Spacing.s4) {
+            Avatar(initial: profile.initial, image: store.icon.map { Image(uiImage: $0) }, size: 80, isMine: true)
+                .padding(.bottom, Spacing.s8)
+            Text(profile.name)
+                .textStyle(.titleMedium)
+                .foregroundStyle(Color.textMain)
+            Text("@\(profile.publicID)")
+                .textStyle(.callout)
+                .foregroundStyle(Color.textSub)
         }
-        .padding(.top, 8)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// 「！ 見つけた 24」「¡ 見つけられた 18」。数は友達ごとの数の合計（ホームの自分のカードと同じ）。
+    private func counts(found: Int, foundBy: Int) -> some View {
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            MarkHeading(mark: .found, count: found)
+            MarkHeading(mark: .foundBy, count: foundBy)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, Spacing.s4)
+    }
+
+    /// もらった言葉の丸。押すとその写真の詳細へ。
+    @ViewBuilder
+    private func wordBubbles(_ words: [(word: String, friendID: String, photoID: String)]) -> some View {
+        if words.isEmpty {
+            Text("まだ言葉がありません。友達にいいところを書いてもらうと、ここに集まります")
+                .textStyle(.callout)
+                .foregroundStyle(Color.textSub)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 120)
+        } else {
+            WordCluster(words: words.map(\.word), onTap: { index in
+                guard words.indices.contains(index) else { return }
+                onOpenPhoto(words[index].friendID, words[index].photoID)
+            })
+        }
     }
 
     // MARK: AirDropで友達を招待
-
-    private var inviteSection: some View {
-        VStack(spacing: Spacing.s8) {
-            AppButton(title: isPreparingInvite ? "招待を準備中…" : "友達を招待", style: .glass) { startInvite() }
-                .disabled(isPreparingInvite)
-            Text("近くの友達にはAirDropで、離れた友達にはメッセージなどで、招待リンクを送れます。友達がリンクを開くと、2人のアルバムができます")
-                .textStyle(.caption)
-                .foregroundStyle(Color.textSub)
-                .multilineTextAlignment(.center)
-            if let inviteError {
-                Text(inviteError)
-                    .textStyle(.caption)
-                    .foregroundStyle(Color.danger)
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .padding(.top, Spacing.s8)
-    }
 
     /// 招待を作って、共有シート（AirDropを選べる）を出す。
     private func startInvite() {
@@ -123,5 +157,7 @@ struct MyView: View {
 }
 
 #Preview {
-    MyView().environmentObject(ProfileStore.preview)
+    MyView()
+        .environmentObject(ProfileStore.preview)
+        .environmentObject(FriendsStore.preview)
 }
