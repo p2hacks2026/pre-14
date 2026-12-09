@@ -100,3 +100,9 @@ albums/{pairKey}/photos/{photoID}/comments/{commentID}
 - ホームは、上に自分のカード（押すとMy）、区切り線、「友達 N人」と友達カード（押すと友達との写真）、下に「カメラで撮る」。部品は `Pre14/DesignSystem/Components/` の `MyCard`・`FriendCard`・`AppButton(.outline)` を使う。
 - 「カメラで撮る」は、カメラ（ライブラリなし）→ 写真の確認 → 誰と撮った？（友達を1人選ぶ）→ その友達との写真。
 - ！¡の数は `Friend.found` / `Friend.foundBy`。いいところのデータ（`goodPoints`）ができるまでは0で、サンプルの友達だけ値が入っている。自分のカードの数は、友達ごとの数の合計。
+
+## 友達のプロフィール v2（Figma Prototype v2「02 友達のページ」）
+
+- アイコン・名前・@IDを中央に、「！ 見つけた N」「¡ 見つけられた N」の数、その下にもらった言葉の丸（`WordCluster`）。右上の「…」から友達を削除する。リマインダー、所在地・星座・MBTI・一言は、v2でなくした。
+- 言葉は `Friend.receivedWords`。いいところのデータ（`goodPoints`）ができるまでは空で、サンプルの友達だけ値が入っている。数は `Friend.found` / `Friend.foundBy`。
+- 友達の削除は、いまは「この端末で非表示」（Firestoreのアルバムは消さない。再び招待を受けると戻る）。
