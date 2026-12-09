@@ -7,39 +7,114 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		13127946F980DF6A5C60CAE0 /* PhotoThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = A53DE3C9EEF3FC34862E4B12 /* PhotoThumbnail.swift */; };
+		14F23D0AFF240FCF43F71C64 /* AppButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E4AC69BABE9EC3984895FAC /* AppButton.swift */; };
+		156B7BBF42139BB50AED3AD9 /* UserProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = D277176656DCF5AA9F4F5E41 /* UserProfileRepository.swift */; };
+		15E49057C266076E3C1ECBB8 /* CommentRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 053D4B23070F2FD310FD1F18 /* CommentRepository.swift */; };
+		19FCD11CB50A72D04F4D88EE /* FirestoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9994E5276799EC8AC593BB2 /* FirestoreModels.swift */; };
+		370AAE7402519852BA89FE2C /* InputField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84A6A887CBC13051C2F26043 /* InputField.swift */; };
+		3B189D2E8791DB6D073EA793 /* AddButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95233E3228CB430A3EC3228B /* AddButton.swift */; };
 		3BE09E940648F08C0496DC0F /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 12B057FC8B5E866A70CAD6E0 /* FirebaseAuth */; };
-		A10000000000000000000001 /* FirestoreModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* FirestoreModels.swift */; };
-		A10000000000000000000002 /* AlbumRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* AlbumRepository.swift */; };
-		A10000000000000000000003 /* CommentRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* CommentRepository.swift */; };
-		A10000000000000000000004 /* FirestoreRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* FirestoreRepository.swift */; };
-		A10000000000000000000005 /* FirestoreRepositoryError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* FirestoreRepositoryError.swift */; };
-		A10000000000000000000006 /* PhotoRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* PhotoRepository.swift */; };
-		A10000000000000000000007 /* PhotoStorageRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* PhotoStorageRepository.swift */; };
-		A10000000000000000000008 /* UserProfileRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* UserProfileRepository.swift */; };
+		4041A315BE4FCE208FD90DFA /* AppTypography.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21CBB19B00AE9E2430B587D /* AppTypography.swift */; };
+		4A8384627E3061530894D61C /* FirestoreRepositoryError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94666426D01C8902C218CA3C /* FirestoreRepositoryError.swift */; };
 		4FCE9C8F9F73191AABC07FFC /* FirebaseServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2448280F62E4F920ECF68131 /* FirebaseServices.swift */; };
 		5B723D030CF12BBF043C6188 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10601E06CCF97FA12FD1E5DB /* ContentView.swift */; };
+		5C6B38C2182F4FFD81A670D2 /* GlassBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE2818283ADB2F04528D24CA /* GlassBackground.swift */; };
 		69015EB55F6DD0258C62E84C /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 4D057A168233500DFE5789F1 /* GoogleService-Info.plist */; };
+		81A859995D01F4018A6333B0 /* Avatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A83F32A5CEC47B7F2401B334 /* Avatar.swift */; };
+		8609746E24F101716C784B1D /* FirestoreRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD6CF05258A5B7CB51E558F /* FirestoreRepository.swift */; };
 		9465B75BEB89D0E56B650B70 /* Pre14App.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9A2101A331AD008D0A9165C /* Pre14App.swift */; };
+		95B98A95AB07F0A93E3672CF /* MilestoneLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3806ED1F81671AD70D38ACDD /* MilestoneLabel.swift */; };
+		CDD4BCD28E8BF40CF7A74FE6 /* SheetStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5D3CCD1207224FAB833108 /* SheetStyle.swift */; };
+		00392E97A87EAFC02EFC54B1 /* InfoListCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B83795F5D60D308DEC46CCE /* InfoListCard.swift */; };
+		1AA9FC4AB855E5E6334E5649 /* PhotoTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = C39E102E222459DB1241C90F /* PhotoTag.swift */; };
+		279BF15BED87A74B0C7CD628 /* AppBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A03E9F89476EE2128F8C75B /* AppBackground.swift */; };
+		F551107F6A83BD3A5791A0BF /* IconButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD2B669760C71099AC981477 /* IconButton.swift */; };
+		A2CA13B7DF74DD1AC0F56411 /* AppLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68185D8E0EEC6DAD8460502E /* AppLayout.swift */; };
+		2050F8543EE8BE62F5A3F3EC /* AppIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 484BC74A38077E8BBC507A6E /* AppIcon.swift */; };
+		A8412156DD2E2917253E49DB /* DesignTokensPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AFDF253569251FBB92885C4 /* DesignTokensPreview.swift */; };
+		A8BA349B1B0DA3F069C699CA /* PhotoRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = E38A862DE9EA7AB9D636EC03 /* PhotoRepository.swift */; };
+		AD935A7476B3CA4C71DEBD45 /* AlbumRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BDA773CD43DBDC936409BCA /* AlbumRepository.swift */; };
+		B1616D0EA06FCF86CABF7979 /* AppColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = C35AD9CA89E01E1D988BB0B4 /* AppColors.swift */; };
+		BAA6B67C762F4AC38EE0F897 /* PhotoStorageRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D5E7884389972100D90167 /* PhotoStorageRepository.swift */; };
+		D158D9B43385EEDDDCDD5C3B /* FriendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CA0AACDFEF03D65C92BC544 /* FriendCard.swift */; };
+		E330D5AD4F0CA59EF43F7433 /* ComponentsPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99397054DB039AC6941E0C2D /* ComponentsPreview.swift */; };
+		E4708C4AD76EC1866CCCD60A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 70EC13A5B13770F2668032A8 /* Assets.xcassets */; };
 		EA91709DC60A7E64890FA9CE /* FirebaseStorage in Frameworks */ = {isa = PBXBuildFile; productRef = A158CA4E60DF7CB86FF58C8F /* FirebaseStorage */; };
 		F6662C440DC7CECE396C67FF /* FirebaseFirestore in Frameworks */ = {isa = PBXBuildFile; productRef = 1CFBB8B24D5E1E7152F4E827 /* FirebaseFirestore */; };
+		F7CCC6BD68352EDC8CDAF6F8 /* CommentBubble.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EED4C10DFB5686819682C9 /* CommentBubble.swift */; };
+		AA864536A9735224AE99556A /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB68514FFB5BB272E41DD47E /* AppConfig.swift */; };
+		23C48248D97A0FAB926EAACD /* Friend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BB2C628C091A67590C6B0E9 /* Friend.swift */; };
+		7279BA4390CC8F2C42D98218 /* FriendsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 422F2C7B3A146E60A3231D55 /* FriendsStore.swift */; };
+		08F9E93274674158442AA0CB /* InviteCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DABBC39D6DDF1A8272784C0 /* InviteCoordinator.swift */; };
+		01674D967F4B639C87FE0034 /* MyProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B99C465327F279A93E83C264 /* MyProfile.swift */; };
+		94DCA89D9A7AB91034E4FD80 /* InviteRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B3997A15013190A7CA17A74 /* InviteRepository.swift */; };
+		F86AAABD5D3AB1948452B9CA /* AlbumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3914C8720CCCA6646B0C617A /* AlbumView.swift */; };
+		1F54AF9F8D1AD3FDC32A3C83 /* FriendProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 157971329BFFDA3686452EBC /* FriendProfileView.swift */; };
+		C0F18D154BF6BC326D143237 /* PhotoDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3FB5BE258B1E61966BD17BB /* PhotoDetailView.swift */; };
+		287035C6157ECA6B1FB84F50 /* CameraModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38135C4DBC98C5FFA56711A1 /* CameraModel.swift */; };
+		F71A13816F27C6772CC46103 /* MeetingFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D308810F2024EBECE3526D95 /* MeetingFlowView.swift */; };
+		3D4946CD7AE61A90AFBBC222 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE08C22625A006CDD32F928C /* Components.swift */; };
+		336279E429B7CF28B48C8F47 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD9FB12D99559A69D192111 /* HomeView.swift */; };
+		6FD50720A0540334FDDB1E6B /* MyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC3E11F7802F9297695899CA /* MyView.swift */; };
+		C23A597E88A51A471F022FC1 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BA950DD73B933E44F6B7A48 /* OnboardingView.swift */; };
+		46121C7CE381ECDC11B944E5 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54EE9443B435587988EF8684 /* Theme.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		A20000000000000000000001 /* FirestoreModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreModels.swift; sourceTree = "<group>"; };
-		A20000000000000000000002 /* AlbumRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumRepository.swift; sourceTree = "<group>"; };
-		A20000000000000000000003 /* CommentRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentRepository.swift; sourceTree = "<group>"; };
-		A20000000000000000000004 /* FirestoreRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreRepository.swift; sourceTree = "<group>"; };
-		A20000000000000000000005 /* FirestoreRepositoryError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreRepositoryError.swift; sourceTree = "<group>"; };
-		A20000000000000000000006 /* PhotoRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoRepository.swift; sourceTree = "<group>"; };
-		A20000000000000000000007 /* PhotoStorageRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStorageRepository.swift; sourceTree = "<group>"; };
-		A20000000000000000000008 /* UserProfileRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserProfileRepository.swift; sourceTree = "<group>"; };
+		053D4B23070F2FD310FD1F18 /* CommentRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentRepository.swift; sourceTree = "<group>"; };
 		10601E06CCF97FA12FD1E5DB /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		1AFDF253569251FBB92885C4 /* DesignTokensPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DesignTokensPreview.swift; sourceTree = "<group>"; };
 		2448280F62E4F920ECF68131 /* FirebaseServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirebaseServices.swift; sourceTree = "<group>"; };
-		3A0EB00DF3DF3E7F9E141BB8 /* Pre14.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pre14.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3806ED1F81671AD70D38ACDD /* MilestoneLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MilestoneLabel.swift; sourceTree = "<group>"; };
+		FA5D3CCD1207224FAB833108 /* SheetStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetStyle.swift; sourceTree = "<group>"; };
+		7B83795F5D60D308DEC46CCE /* InfoListCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoListCard.swift; sourceTree = "<group>"; };
+		C39E102E222459DB1241C90F /* PhotoTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoTag.swift; sourceTree = "<group>"; };
+		2A03E9F89476EE2128F8C75B /* AppBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBackground.swift; sourceTree = "<group>"; };
+		AD2B669760C71099AC981477 /* IconButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IconButton.swift; sourceTree = "<group>"; };
+		3A0EB00DF3DF3E7F9E141BB8 /* Pre14.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pre14.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3CA0AACDFEF03D65C92BC544 /* FriendCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendCard.swift; sourceTree = "<group>"; };
+		43D5E7884389972100D90167 /* PhotoStorageRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStorageRepository.swift; sourceTree = "<group>"; };
+		4BDA773CD43DBDC936409BCA /* AlbumRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumRepository.swift; sourceTree = "<group>"; };
 		4D057A168233500DFE5789F1 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
-		604E289EBE2D0048B585AAB8 /* .gitkeep */ = {isa = PBXFileReference; lastKnownFileType = text; path = .gitkeep; sourceTree = "<group>"; };
+		604E289EBE2D0048B585AAB8 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
+		68185D8E0EEC6DAD8460502E /* AppLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLayout.swift; sourceTree = "<group>"; };
+		484BC74A38077E8BBC507A6E /* AppIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIcon.swift; sourceTree = "<group>"; };
+		70EC13A5B13770F2668032A8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7E4AC69BABE9EC3984895FAC /* AppButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppButton.swift; sourceTree = "<group>"; };
+		84A6A887CBC13051C2F26043 /* InputField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputField.swift; sourceTree = "<group>"; };
+		94666426D01C8902C218CA3C /* FirestoreRepositoryError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreRepositoryError.swift; sourceTree = "<group>"; };
+		95233E3228CB430A3EC3228B /* AddButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddButton.swift; sourceTree = "<group>"; };
+		99397054DB039AC6941E0C2D /* ComponentsPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComponentsPreview.swift; sourceTree = "<group>"; };
+		A1EED4C10DFB5686819682C9 /* CommentBubble.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommentBubble.swift; sourceTree = "<group>"; };
+		A53DE3C9EEF3FC34862E4B12 /* PhotoThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoThumbnail.swift; sourceTree = "<group>"; };
+		A83F32A5CEC47B7F2401B334 /* Avatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Avatar.swift; sourceTree = "<group>"; };
+		B21CBB19B00AE9E2430B587D /* AppTypography.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTypography.swift; sourceTree = "<group>"; };
 		B9A2101A331AD008D0A9165C /* Pre14App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Pre14App.swift; sourceTree = "<group>"; };
+		C35AD9CA89E01E1D988BB0B4 /* AppColors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppColors.swift; sourceTree = "<group>"; };
+		D277176656DCF5AA9F4F5E41 /* UserProfileRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserProfileRepository.swift; sourceTree = "<group>"; };
+		E38A862DE9EA7AB9D636EC03 /* PhotoRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoRepository.swift; sourceTree = "<group>"; };
+		E9994E5276799EC8AC593BB2 /* FirestoreModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreModels.swift; sourceTree = "<group>"; };
+		EDD6CF05258A5B7CB51E558F /* FirestoreRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirestoreRepository.swift; sourceTree = "<group>"; };
+		EE2818283ADB2F04528D24CA /* GlassBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassBackground.swift; sourceTree = "<group>"; };
 		F4D48AA3A401E4C3DC4EEE6C /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
+		BB68514FFB5BB272E41DD47E /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppConfig.swift; sourceTree = "<group>"; };
+		8BB2C628C091A67590C6B0E9 /* Friend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Friend.swift; sourceTree = "<group>"; };
+		422F2C7B3A146E60A3231D55 /* FriendsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendsStore.swift; sourceTree = "<group>"; };
+		3DABBC39D6DDF1A8272784C0 /* InviteCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteCoordinator.swift; sourceTree = "<group>"; };
+		B99C465327F279A93E83C264 /* MyProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyProfile.swift; sourceTree = "<group>"; };
+		2B3997A15013190A7CA17A74 /* InviteRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InviteRepository.swift; sourceTree = "<group>"; };
+		3914C8720CCCA6646B0C617A /* AlbumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumView.swift; sourceTree = "<group>"; };
+		157971329BFFDA3686452EBC /* FriendProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendProfileView.swift; sourceTree = "<group>"; };
+		E3FB5BE258B1E61966BD17BB /* PhotoDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoDetailView.swift; sourceTree = "<group>"; };
+		38135C4DBC98C5FFA56711A1 /* CameraModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraModel.swift; sourceTree = "<group>"; };
+		D308810F2024EBECE3526D95 /* MeetingFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MeetingFlowView.swift; sourceTree = "<group>"; };
+		CE08C22625A006CDD32F928C /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		AAD9FB12D99559A69D192111 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		BC3E11F7802F9297695899CA /* MyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyView.swift; sourceTree = "<group>"; };
+		3BA950DD73B933E44F6B7A48 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		54EE9443B435587988EF8684 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		2813F3FF69651F19F535C582 /* Pre14-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Pre14-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -59,13 +134,36 @@
 		354232672D9AC3B3E97CE897 /* Pre14 */ = {
 			isa = PBXGroup;
 			children = (
+				70EC13A5B13770F2668032A8 /* Assets.xcassets */,
 				A9C66D6CEC80B6B1F5443CCF /* App */,
+				C4E63688150A79DBBFC49990 /* DesignSystem */,
 				484E84C957ACC4BAB23181C7 /* Models */,
-				B10000000000000000000001 /* Repositories */,
+				8B1EBF6726E322EAA0A3BBE3 /* Repositories */,
 				3E6B58E8B57BDE1AEB1DFF8A /* Services */,
 				904B534A1B08F270D54C2CEC /* Views */,
 			);
 			path = Pre14;
+			sourceTree = "<group>";
+		};
+		3BA47488A7B2E21F376D69CC /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				95233E3228CB430A3EC3228B /* AddButton.swift */,
+				7E4AC69BABE9EC3984895FAC /* AppButton.swift */,
+				A83F32A5CEC47B7F2401B334 /* Avatar.swift */,
+				A1EED4C10DFB5686819682C9 /* CommentBubble.swift */,
+				3CA0AACDFEF03D65C92BC544 /* FriendCard.swift */,
+				EE2818283ADB2F04528D24CA /* GlassBackground.swift */,
+				84A6A887CBC13051C2F26043 /* InputField.swift */,
+				3806ED1F81671AD70D38ACDD /* MilestoneLabel.swift */,
+				FA5D3CCD1207224FAB833108 /* SheetStyle.swift */,
+				7B83795F5D60D308DEC46CCE /* InfoListCard.swift */,
+				C39E102E222459DB1241C90F /* PhotoTag.swift */,
+				2A03E9F89476EE2128F8C75B /* AppBackground.swift */,
+				AD2B669760C71099AC981477 /* IconButton.swift */,
+				A53DE3C9EEF3FC34862E4B12 /* PhotoThumbnail.swift */,
+			);
+			path = Components;
 			sourceTree = "<group>";
 		};
 		3E6B58E8B57BDE1AEB1DFF8A /* Services */ = {
@@ -76,33 +174,46 @@
 			path = Services;
 			sourceTree = "<group>";
 		};
-		B10000000000000000000001 /* Repositories */ = {
-			isa = PBXGroup;
-			children = (
-				A20000000000000000000002 /* AlbumRepository.swift */,
-				A20000000000000000000003 /* CommentRepository.swift */,
-				A20000000000000000000004 /* FirestoreRepository.swift */,
-				A20000000000000000000005 /* FirestoreRepositoryError.swift */,
-				A20000000000000000000006 /* PhotoRepository.swift */,
-				A20000000000000000000007 /* PhotoStorageRepository.swift */,
-				A20000000000000000000008 /* UserProfileRepository.swift */,
-			);
-			path = Repositories;
-			sourceTree = "<group>";
-		};
 		484E84C957ACC4BAB23181C7 /* Models */ = {
 			isa = PBXGroup;
 			children = (
-				A20000000000000000000001 /* FirestoreModels.swift */,
 				604E289EBE2D0048B585AAB8 /* .gitkeep */,
+				E9994E5276799EC8AC593BB2 /* FirestoreModels.swift */,
+				BB68514FFB5BB272E41DD47E /* AppConfig.swift */,
+				8BB2C628C091A67590C6B0E9 /* Friend.swift */,
+				422F2C7B3A146E60A3231D55 /* FriendsStore.swift */,
+				3DABBC39D6DDF1A8272784C0 /* InviteCoordinator.swift */,
+				B99C465327F279A93E83C264 /* MyProfile.swift */,
 			);
 			path = Models;
+			sourceTree = "<group>";
+		};
+		8B1EBF6726E322EAA0A3BBE3 /* Repositories */ = {
+			isa = PBXGroup;
+			children = (
+				4BDA773CD43DBDC936409BCA /* AlbumRepository.swift */,
+				053D4B23070F2FD310FD1F18 /* CommentRepository.swift */,
+				EDD6CF05258A5B7CB51E558F /* FirestoreRepository.swift */,
+				94666426D01C8902C218CA3C /* FirestoreRepositoryError.swift */,
+				E38A862DE9EA7AB9D636EC03 /* PhotoRepository.swift */,
+				43D5E7884389972100D90167 /* PhotoStorageRepository.swift */,
+				D277176656DCF5AA9F4F5E41 /* UserProfileRepository.swift */,
+				2B3997A15013190A7CA17A74 /* InviteRepository.swift */,
+			);
+			path = Repositories;
 			sourceTree = "<group>";
 		};
 		904B534A1B08F270D54C2CEC /* Views */ = {
 			isa = PBXGroup;
 			children = (
 				10601E06CCF97FA12FD1E5DB /* ContentView.swift */,
+				CE08C22625A006CDD32F928C /* Components.swift */,
+				AAD9FB12D99559A69D192111 /* HomeView.swift */,
+				BC3E11F7802F9297695899CA /* MyView.swift */,
+				3BA950DD73B933E44F6B7A48 /* OnboardingView.swift */,
+				54EE9443B435587988EF8684 /* Theme.swift */,
+				08EAD014BA00A82C20425CB8 /* Album */,
+				21BC96875FC42FD2C685EAF6 /* Camera */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -114,6 +225,20 @@
 				B9A2101A331AD008D0A9165C /* Pre14App.swift */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		C4E63688150A79DBBFC49990 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				C35AD9CA89E01E1D988BB0B4 /* AppColors.swift */,
+				484BC74A38077E8BBC507A6E /* AppIcon.swift */,
+				68185D8E0EEC6DAD8460502E /* AppLayout.swift */,
+				B21CBB19B00AE9E2430B587D /* AppTypography.swift */,
+				99397054DB039AC6941E0C2D /* ComponentsPreview.swift */,
+				1AFDF253569251FBB92885C4 /* DesignTokensPreview.swift */,
+				3BA47488A7B2E21F376D69CC /* Components */,
+			);
+			path = DesignSystem;
 			sourceTree = "<group>";
 		};
 		C92B7595FA82654FD3B1EBD3 /* Products */ = {
@@ -128,6 +253,7 @@
 			isa = PBXGroup;
 			children = (
 				F4D48AA3A401E4C3DC4EEE6C /* Shared.xcconfig */,
+				2813F3FF69651F19F535C582 /* Pre14-Info.plist */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -139,6 +265,25 @@
 				354232672D9AC3B3E97CE897 /* Pre14 */,
 				C92B7595FA82654FD3B1EBD3 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		08EAD014BA00A82C20425CB8 /* Album */ = {
+			isa = PBXGroup;
+			children = (
+				3914C8720CCCA6646B0C617A /* AlbumView.swift */,
+				157971329BFFDA3686452EBC /* FriendProfileView.swift */,
+				E3FB5BE258B1E61966BD17BB /* PhotoDetailView.swift */,
+			);
+			path = Album;
+			sourceTree = "<group>";
+		};
+		21BC96875FC42FD2C685EAF6 /* Camera */ = {
+			isa = PBXGroup;
+			children = (
+				38135C4DBC98C5FFA56711A1 /* CameraModel.swift */,
+				D308810F2024EBECE3526D95 /* MeetingFlowView.swift */,
+			);
+			path = Camera;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -174,6 +319,8 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
 			};
 			buildConfigurationList = 5DF0A34AF41C3CD61179EAAD /* Build configuration list for PBXProject "Pre14" */;
 			developmentRegion = en;
@@ -202,6 +349,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E4708C4AD76EC1866CCCD60A /* Assets.xcassets in Resources */,
 				69015EB55F6DD0258C62E84C /* GoogleService-Info.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -213,17 +361,53 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000001 /* FirestoreModels.swift in Sources */,
-				A10000000000000000000002 /* AlbumRepository.swift in Sources */,
-				A10000000000000000000003 /* CommentRepository.swift in Sources */,
-				A10000000000000000000004 /* FirestoreRepository.swift in Sources */,
-				A10000000000000000000005 /* FirestoreRepositoryError.swift in Sources */,
-				A10000000000000000000006 /* PhotoRepository.swift in Sources */,
-				A10000000000000000000007 /* PhotoStorageRepository.swift in Sources */,
-				A10000000000000000000008 /* UserProfileRepository.swift in Sources */,
+				3B189D2E8791DB6D073EA793 /* AddButton.swift in Sources */,
+				AD935A7476B3CA4C71DEBD45 /* AlbumRepository.swift in Sources */,
+				14F23D0AFF240FCF43F71C64 /* AppButton.swift in Sources */,
+				B1616D0EA06FCF86CABF7979 /* AppColors.swift in Sources */,
+				2050F8543EE8BE62F5A3F3EC /* AppIcon.swift in Sources */,
+				A2CA13B7DF74DD1AC0F56411 /* AppLayout.swift in Sources */,
+				4041A315BE4FCE208FD90DFA /* AppTypography.swift in Sources */,
+				81A859995D01F4018A6333B0 /* Avatar.swift in Sources */,
+				F7CCC6BD68352EDC8CDAF6F8 /* CommentBubble.swift in Sources */,
+				15E49057C266076E3C1ECBB8 /* CommentRepository.swift in Sources */,
+				E330D5AD4F0CA59EF43F7433 /* ComponentsPreview.swift in Sources */,
 				5B723D030CF12BBF043C6188 /* ContentView.swift in Sources */,
+				A8412156DD2E2917253E49DB /* DesignTokensPreview.swift in Sources */,
 				4FCE9C8F9F73191AABC07FFC /* FirebaseServices.swift in Sources */,
+				19FCD11CB50A72D04F4D88EE /* FirestoreModels.swift in Sources */,
+				8609746E24F101716C784B1D /* FirestoreRepository.swift in Sources */,
+				4A8384627E3061530894D61C /* FirestoreRepositoryError.swift in Sources */,
+				D158D9B43385EEDDDCDD5C3B /* FriendCard.swift in Sources */,
+				5C6B38C2182F4FFD81A670D2 /* GlassBackground.swift in Sources */,
+				370AAE7402519852BA89FE2C /* InputField.swift in Sources */,
+				95B98A95AB07F0A93E3672CF /* MilestoneLabel.swift in Sources */,
+				CDD4BCD28E8BF40CF7A74FE6 /* SheetStyle.swift in Sources */,
+				00392E97A87EAFC02EFC54B1 /* InfoListCard.swift in Sources */,
+				1AA9FC4AB855E5E6334E5649 /* PhotoTag.swift in Sources */,
+				279BF15BED87A74B0C7CD628 /* AppBackground.swift in Sources */,
+				F551107F6A83BD3A5791A0BF /* IconButton.swift in Sources */,
+				A8BA349B1B0DA3F069C699CA /* PhotoRepository.swift in Sources */,
+				BAA6B67C762F4AC38EE0F897 /* PhotoStorageRepository.swift in Sources */,
+				13127946F980DF6A5C60CAE0 /* PhotoThumbnail.swift in Sources */,
 				9465B75BEB89D0E56B650B70 /* Pre14App.swift in Sources */,
+				156B7BBF42139BB50AED3AD9 /* UserProfileRepository.swift in Sources */,
+				AA864536A9735224AE99556A /* AppConfig.swift in Sources */,
+				23C48248D97A0FAB926EAACD /* Friend.swift in Sources */,
+				7279BA4390CC8F2C42D98218 /* FriendsStore.swift in Sources */,
+				08F9E93274674158442AA0CB /* InviteCoordinator.swift in Sources */,
+				01674D967F4B639C87FE0034 /* MyProfile.swift in Sources */,
+				94DCA89D9A7AB91034E4FD80 /* InviteRepository.swift in Sources */,
+				F86AAABD5D3AB1948452B9CA /* AlbumView.swift in Sources */,
+				1F54AF9F8D1AD3FDC32A3C83 /* FriendProfileView.swift in Sources */,
+				C0F18D154BF6BC326D143237 /* PhotoDetailView.swift in Sources */,
+				287035C6157ECA6B1FB84F50 /* CameraModel.swift in Sources */,
+				F71A13816F27C6772CC46103 /* MeetingFlowView.swift in Sources */,
+				3D4946CD7AE61A90AFBBC222 /* Components.swift in Sources */,
+				336279E429B7CF28B48C8F47 /* HomeView.swift in Sources */,
+				6FD50720A0540334FDDB1E6B /* MyView.swift in Sources */,
+				C23A597E88A51A471F022FC1 /* OnboardingView.swift in Sources */,
+				46121C7CE381ECDC11B944E5 /* Theme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -235,11 +419,12 @@
 			baseConfigurationReference = F4D48AA3A401E4C3DC4EEE6C /* Shared.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2LR449Z94N;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "写真の撮影とQRコードの読み取りに使います";
+				INFOPLIST_FILE = "Config/Pre14-Info.plist";
+				INFOPLIST_KEY_NSCameraUsageDescription = "写真の撮影に使います";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "アルバムに追加する写真を選ぶために使います";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -378,11 +563,12 @@
 			baseConfigurationReference = F4D48AA3A401E4C3DC4EEE6C /* Shared.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 2LR449Z94N;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "写真の撮影とQRコードの読み取りに使います";
+				INFOPLIST_FILE = "Config/Pre14-Info.plist";
+				INFOPLIST_KEY_NSCameraUsageDescription = "写真の撮影に使います";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "アルバムに追加する写真を選ぶために使います";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

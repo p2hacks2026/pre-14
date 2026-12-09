@@ -1,5 +1,7 @@
 import FirebaseFirestore
+import FirebaseStorage
 import Foundation
+import UIKit
 
 enum UserProfileRepository {
     static func fetch(
@@ -95,6 +97,54 @@ enum UserProfileRepository {
         })
     }
 
+    /// アイコンの長い辺の大きさ（px）。表示は最大でも 88pt なので、3倍でも足りる大きさにする。
+    static let iconMaxPixel: CGFloat = 512
+
+    /// アイコン写真を `users/{uid}/icon.jpg` に上げて、ダウンロードURLを返す。毎回同じ場所に上書きする。
+    static func uploadIcon(
+        _ image: UIImage,
+        uid: String,
+        completion: @escaping FirestoreRepository.Completion<String>
+    ) {
+        guard Firebase.auth.currentUser?.uid == uid else {
+            completion(.failure(FirestoreRepositoryError.notCurrentUser))
+            return
+        }
+        guard let data = resized(image, maxPixel: iconMaxPixel).jpegData(compressionQuality: 0.85) else {
+            completion(.failure(UserIconError.encodingFailed))
+            return
+        }
+        let reference = Firebase.storage.reference(withPath: "users/\(uid)/icon.jpg")
+        let metadata = StorageMetadata()
+        metadata.contentType = "image/jpeg"
+        reference.putData(data, metadata: metadata) { _, error in
+            if let error {
+                completion(.failure(error))
+                return
+            }
+            reference.downloadURL { url, error in
+                if let url {
+                    completion(.success(url.absoluteString))
+                } else {
+                    completion(.failure(error ?? UserIconError.missingDownloadURL))
+                }
+            }
+        }
+    }
+
+    private static func resized(_ image: UIImage, maxPixel: CGFloat) -> UIImage {
+        let pixelSize = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
+        let longSide = max(pixelSize.width, pixelSize.height)
+        guard longSide > maxPixel else { return image }
+        let ratio = maxPixel / longSide
+        let size = CGSize(width: (pixelSize.width * ratio).rounded(), height: (pixelSize.height * ratio).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: size))
+        }
+    }
+
     private static func profileData(_ profile: UserProfile) -> [String: Any] {
         [
             "name": profile.name,
@@ -110,5 +160,17 @@ enum UserProfileRepository {
     private static func firestoreValue(_ value: String?) -> Any {
         guard let value else { return NSNull() }
         return value
+    }
+}
+
+enum UserIconError: LocalizedError {
+    case encodingFailed
+    case missingDownloadURL
+
+    var errorDescription: String? {
+        switch self {
+        case .encodingFailed: "アイコン写真を保存できる形に変換できませんでした。"
+        case .missingDownloadURL: "アイコン写真のURLを取得できませんでした。"
+        }
     }
 }
