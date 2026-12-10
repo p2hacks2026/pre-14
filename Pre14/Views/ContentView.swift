@@ -6,11 +6,17 @@ struct ContentView: View {
     @StateObject private var store = ProfileStore()
     @StateObject private var friends = FriendsStore()
     @StateObject private var invites = InviteCoordinator()
+    /// 使い方の説明（IntroView）を見終えたか。初回起動だけ出す。
+    @AppStorage("hasSeenIntro") private var hasSeenIntro = false
 
     var body: some View {
         Group {
             if store.profile == nil {
-                OnboardingView()
+                if hasSeenIntro {
+                    OnboardingView()
+                } else {
+                    IntroView { hasSeenIntro = true }
+                }
             } else {
                 HomeView()
             }
@@ -48,6 +54,7 @@ struct ContentView: View {
             Text(invites.errorMessage ?? "")
         }
         .animation(.default, value: store.profile == nil)
+        .animation(.default, value: hasSeenIntro)
     }
 
     /// 受け取った招待があれば、設定が終わっているときに処理する（設定がまだなら、終わるまで待つ）。
