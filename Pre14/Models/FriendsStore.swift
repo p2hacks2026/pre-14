@@ -47,17 +47,42 @@ final class FriendsStore: ObservableObject {
             FirestoreRepository.fetchUserProfile(uid: otherUID) { [weak self] result in
                 guard case .success(let profile) = result else { return }
                 Task { @MainActor in
-                    let friend = Friend(
-                        id: album.id, uid: otherUID,
-                        name: profile?.name ?? "友達", publicID: profile?.publicID ?? "",
-                        location: profile?.location ?? "", zodiacSign: profile?.zodiacSign ?? "",
-                        mbti: profile?.mbti ?? "", bio: profile?.bio ?? "",
-                        colors: Self.colors(for: album.id), metAt: album.metAt,
-                        lastUpdatedAt: album.lastUpdatedAt ?? album.metAt
+                    self?.applyFriend(
+                        albumID: album.id, otherUID: otherUID, profile: profile,
+                        metAt: album.metAt, lastUpdatedAt: album.lastUpdatedAt ?? album.metAt
                     )
-                    self?.upsert(friend)
-                    self?.loadPhotos(friendID: friend.id, myUID: myUID)
+                    self?.loadPhotos(friendID: album.id, myUID: myUID)
                 }
+            }
+        }
+    }
+
+    /// アルバムと相手のプロフィールから友達を作って（または更新して）一覧に入れる。
+    /// プロフィールがまだ読めない（相手が保存前）ときは、仮の名前で作る。すでにいる友達の名前などは消さない。
+    private func applyFriend(albumID: String, otherUID: String, profile: UserProfile?, metAt: Date, lastUpdatedAt: Date) {
+        guard profile != nil || !friends.contains(where: { $0.id == albumID }) else { return }
+        upsert(Friend(
+            id: albumID, uid: otherUID,
+            name: profile?.name ?? "友達", publicID: profile?.publicID ?? "",
+            location: profile?.location ?? "", zodiacSign: profile?.zodiacSign ?? "",
+            mbti: profile?.mbti ?? "", bio: profile?.bio ?? "",
+            colors: Self.colors(for: albumID), metAt: metAt, lastUpdatedAt: lastUpdatedAt
+        ))
+    }
+
+    /// 仮の名前で入れた友達のプロフィールを、もう一度読んで直す。
+    private func refreshProfile(friendID: String) {
+        guard let uid = friend(id: friendID)?.uid else { return }
+        FirestoreRepository.fetchUserProfile(uid: uid) { [weak self] result in
+            guard case .success(let profile?) = result else { return }
+            Task { @MainActor in
+                guard let self, let i = self.friends.firstIndex(where: { $0.id == friendID }) else { return }
+                self.friends[i].name = profile.name
+                self.friends[i].publicID = profile.publicID ?? ""
+                self.friends[i].location = profile.location ?? ""
+                self.friends[i].zodiacSign = profile.zodiacSign ?? ""
+                self.friends[i].mbti = profile.mbti ?? ""
+                self.friends[i].bio = profile.bio ?? ""
             }
         }
     }
@@ -114,18 +139,25 @@ final class FriendsStore: ObservableObject {
                     case .failure(let error):
                         completion(.failure(Self.step("アルバムを作る", error)))
                     case .success(let albumID):
-                        FirestoreRepository.fetchUserProfile(uid: inviterUID) { profileResult in
-                            Task { @MainActor in
-                                let profile = try? profileResult.get()
-                                self.upsert(Friend(
-                                    id: albumID, uid: inviterUID,
-                                    name: profile?.name ?? "友達", publicID: profile?.publicID ?? "",
-                                    location: profile?.location ?? "", zodiacSign: profile?.zodiacSign ?? "",
-                                    mbti: profile?.mbti ?? "", bio: profile?.bio ?? "",
-                                    colors: Self.colors(for: albumID), metAt: Date(), lastUpdatedAt: Date()
-                                ))
-                                self.unhide(albumID)
-                                completion(.success(albumID))
+                        // 出会った日などは、すでにあるアルバムの値を使う（読めないときだけ今の日時）
+                        FirestoreRepository.fetchAlbums(for: myUID) { albumsResult in
+                            let album = (try? albumsResult.get())?.first { $0.id == albumID }
+                            FirestoreRepository.fetchUserProfile(uid: inviterUID) { profileResult in
+                                Task { @MainActor in
+                                    let profile = try? profileResult.get()
+                                    let metAt = album?.metAt ?? Date()
+                                    self.applyFriend(
+                                        albumID: albumID, otherUID: inviterUID, profile: profile,
+                                        metAt: metAt, lastUpdatedAt: album?.lastUpdatedAt ?? metAt
+                                    )
+                                    self.unhide(albumID)
+                                    completion(.success(albumID))
+                                    if profile == nil {
+                                        // 相手のプロフィールがまだ保存されていないときは、少し待ってもう一度読む
+                                        try? await Task.sleep(nanoseconds: 3_000_000_000)
+                                        self.refreshProfile(friendID: albumID)
+                                    }
+                                }
                             }
                         }
                     }
