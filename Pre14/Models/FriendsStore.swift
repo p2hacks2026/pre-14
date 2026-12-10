@@ -1,3 +1,4 @@
+import FirebaseFirestore
 import Foundation
 import SwiftUI
 
@@ -15,6 +16,7 @@ final class FriendsStore: ObservableObject {
     private var lastPhotoLoad: [String: Date] = [:]
     private static let photoLoadInterval: TimeInterval = 60
     private let defaults: UserDefaults
+    private var photoListeners: [String: ListenerRegistration] = [:]
 
     init(defaults: UserDefaults = .standard, showSamples: Bool = AppConfig.showSampleFriends) {
         self.defaults = defaults
@@ -200,6 +202,30 @@ final class FriendsStore: ObservableObject {
                 Task { @MainActor in self?.applyRemote(photo, mine: mine, theirs: theirs, friendID: friendID) }
             }
         }
+    }
+
+    /// アルバムの写真をリアルタイムで受け取る。アルバム画面を開いている間だけ使う。
+    func startListeningPhotos(friendID: String, myUID: String) {
+        guard AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-"),
+              photoListeners[friendID] == nil else { return }
+        photoListeners[friendID] = FirestoreRepository.listenPhotos(in: friendID) { [weak self] result in
+            switch result {
+            case .failure(let error):
+                print("写真の購読に失敗: \(error)")
+            case .success(let remote):
+                Task { @MainActor in
+                    for photo in remote {
+                        let mine = photo.goodPoints[myUID]
+                        let theirs = photo.goodPoints.first { $0.key != myUID }?.value
+                        self?.applyRemote(photo, mine: mine, theirs: theirs, friendID: friendID)
+                    }
+                }
+            }
+        }
+    }
+
+    func stopListeningPhotos(friendID: String) {
+        photoListeners.removeValue(forKey: friendID)?.remove()
     }
 
     private func applyRemote(_ photo: Photo, mine: String?, theirs: String?, friendID: String) {

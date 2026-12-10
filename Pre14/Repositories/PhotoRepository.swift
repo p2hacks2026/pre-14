@@ -134,6 +134,29 @@ enum PhotoRepository {
             }
     }
 
+    /// アルバムの写真をリアルタイムで購読する。相手が投稿・更新するたびに、全件を渡す。
+    /// 戻り値の `ListenerRegistration` を `remove()` すると購読をやめる。
+    static func listen(
+        in albumID: String,
+        onChange: @escaping FirestoreRepository.Completion<[Photo]>
+    ) -> ListenerRegistration {
+        Firebase.db.collection("albums").document(albumID)
+            .collection("photos")
+            .order(by: "capturedAt", descending: true)
+            .addSnapshotListener { snapshot, error in
+                if let error {
+                    onChange(.failure(error))
+                    return
+                }
+                do {
+                    let photos = try (snapshot?.documents ?? []).map { try Photo(document: $0) }
+                    onChange(.success(photos))
+                } catch {
+                    onChange(.failure(error))
+                }
+            }
+    }
+
     private static func register(
         _ photos: [PhotoUploadTask],
         in albumID: String,

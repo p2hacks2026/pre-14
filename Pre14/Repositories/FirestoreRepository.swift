@@ -1,3 +1,4 @@
+import FirebaseFirestore
 import Foundation
 
 enum FirestoreRepository {
@@ -48,6 +49,13 @@ enum FirestoreRepository {
 
     static func fetchAlbums(for uid: String, completion: @escaping Completion<[Album]>) {
         AlbumRepository.fetch(for: uid, completion: completion)
+    }
+
+    static func listenPhotos(
+        in albumID: String,
+        onChange: @escaping Completion<[Photo]>
+    ) -> ListenerRegistration {
+        PhotoRepository.listen(in: albumID, onChange: onChange)
     }
 
     static func fetchPhotos(in albumID: String, completion: @escaping Completion<[Photo]>) {
