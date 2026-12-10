@@ -54,10 +54,11 @@ struct AlbumView: View {
         .task {
             store.withUID { result in
                 if case .success(let uid) = result {
-                    Task { @MainActor in friends.loadPhotos(friendID: friendID, myUID: uid) }
+                    Task { @MainActor in friends.startListeningPhotos(friendID: friendID, myUID: uid) }
                 }
             }
         }
+        .onDisappear { friends.stopListeningPhotos(friendID: friendID) }
         .alert("送れませんでした", isPresented: Binding(
             get: { friends.sendError != nil },
             set: { if !$0 { friends.sendError = nil } }
