@@ -321,6 +321,8 @@ extension View {
     func appSheetStyle() -> some View {
         self
             .presentationBackground(Color(hex: 0x1B2A47))
+            // 背景が紺の固定色なので、中の文字・入力欄はダーク用の明るい色にそろえる
+            .preferredColorScheme(.dark)
             .presentationCornerRadius(28)
             .presentationDragIndicator(.visible)
     }

@@ -63,5 +63,7 @@ struct MarkHeading: View {
         Text("\(mark.symbol) \(mark.title) \(count)")
             .textStyle(.label)
             .foregroundStyle(Color.textSub)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
