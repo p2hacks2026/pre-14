@@ -27,7 +27,7 @@ struct ContentView: View {
         // 招待を受けたら「友達と交換しました」を約1.5秒出して、その友達のプロフィールを開く
         .overlay {
             if let session = invites.session {
-                ExchangeBanner(friend: friends.friend(id: session.friendID))
+                ExchangeBanner(friend: friends.friend(id: session.friendID), icon: friends.icon(for: session.friendID))
                     .transition(.opacity)
             }
         }
@@ -60,13 +60,14 @@ struct ContentView: View {
 /// 背景のグローの上に、友達のカードと「交換しました」を出す。
 private struct ExchangeBanner: View {
     let friend: Friend?
+    var icon: Image? = nil
 
     var body: some View {
         ZStack {
             AppBackground(glow: .home)
             VStack(alignment: .leading, spacing: Spacing.s8) {
                 HStack(alignment: .top, spacing: Spacing.s12) {
-                    Avatar(initial: String((friend?.name ?? "友").prefix(1)), size: 40)
+                    Avatar(initial: String((friend?.name ?? "友").prefix(1)), image: icon, size: 40)
                     NameAndID(name: friend?.name ?? "友達", userID: friend?.publicID ?? "")
                 }
                 Spacer(minLength: Spacing.s40)

@@ -10,6 +10,8 @@ final class FriendsStore: ObservableObject {
     @Published private(set) var friends: [Friend] = []
     /// 写真を送れなかったときのメッセージ（画面で出したら nil に戻す）。
     @Published var sendError: String?
+    /// 友達のアイコン写真（友達ID → 画像）。相手のプロフィールに `iconURL` があるときだけ読み込む。
+    @Published private(set) var icons: [String: UIImage] = [:]
 
     private let hiddenKey = "hiddenAlbumIDs"
     private let hiddenPhotosKey = "hiddenPhotoIDs"
@@ -17,6 +19,9 @@ final class FriendsStore: ObservableObject {
     private static let photoLoadInterval: TimeInterval = 60
     private let defaults: UserDefaults
     private var photoListeners: [String: ListenerRegistration] = [:]
+    private var iconSources: [String: String] = [:]   // 友達ID → 読み込み済みの iconURL
+    private var iconLoading: Set<String> = []          // 読み込み中の友達ID
+    private let iconURLsKey = "friendIconURLs"          // 相手のUID → 端末に保存した iconURL
 
     init(defaults: UserDefaults = .standard, showSamples: Bool = AppConfig.showSampleFriends) {
         self.defaults = defaults
@@ -24,6 +29,43 @@ final class FriendsStore: ObservableObject {
     }
 
     func friend(id: String) -> Friend? { friends.first { $0.id == id } }
+
+    /// 友達のアイコン写真。まだ読み込めていない・アイコンがないときは nil（頭文字を出す）。
+    func icon(for friendID: String) -> Image? {
+        icons[friendID].map { Image(uiImage: $0) }
+    }
+
+    private static var iconDirectory: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("friend-icons", isDirectory: true)
+    }
+
+    /// 友達のアイコンを読み込む。同じ `iconURL` は、端末に保存した写真を使い、ダウンロードは1回だけ。
+    private func loadIcon(friendID: String, uid: String, iconURL: String?) {
+        guard let iconURL, iconSources[friendID] != iconURL, !iconLoading.contains(friendID) else { return }
+        let file = Self.iconDirectory.appendingPathComponent("\(uid).jpg")
+        let saved = defaults.dictionary(forKey: iconURLsKey) as? [String: String] ?? [:]
+        if saved[uid] == iconURL, let data = try? Data(contentsOf: file), let image = UIImage(data: data) {
+            icons[friendID] = image
+            iconSources[friendID] = iconURL
+            return
+        }
+        iconLoading.insert(friendID)
+        UserProfileRepository.downloadIcon(uid: uid) { [weak self] result in
+            Task { @MainActor in
+                guard let self else { return }
+                self.iconLoading.remove(friendID)
+                guard case .success(let data) = result, let image = UIImage(data: data) else { return }
+                try? FileManager.default.createDirectory(at: Self.iconDirectory, withIntermediateDirectories: true)
+                try? data.write(to: file, options: .atomic)
+                var latest = self.defaults.dictionary(forKey: self.iconURLsKey) as? [String: String] ?? [:]
+                latest[uid] = iconURL
+                self.defaults.set(latest, forKey: self.iconURLsKey)
+                self.icons[friendID] = image
+                self.iconSources[friendID] = iconURL
+            }
+        }
+    }
 
     // MARK: Firestoreから読む
 
@@ -65,9 +107,10 @@ final class FriendsStore: ObservableObject {
             id: albumID, uid: otherUID,
             name: profile?.name ?? "友達", publicID: profile?.publicID ?? "",
             location: profile?.location ?? "", zodiacSign: profile?.zodiacSign ?? "",
-            mbti: profile?.mbti ?? "", bio: profile?.bio ?? "",
+            mbti: profile?.mbti ?? "", bio: profile?.bio ?? "", iconURL: profile?.iconURL,
             colors: Self.colors(for: albumID), metAt: metAt, lastUpdatedAt: lastUpdatedAt
         ))
+        loadIcon(friendID: albumID, uid: otherUID, iconURL: profile?.iconURL)
     }
 
     /// 仮の名前で入れた友達のプロフィールを、もう一度読んで直す。
@@ -83,6 +126,8 @@ final class FriendsStore: ObservableObject {
                 self.friends[i].zodiacSign = profile.zodiacSign ?? ""
                 self.friends[i].mbti = profile.mbti ?? ""
                 self.friends[i].bio = profile.bio ?? ""
+                self.friends[i].iconURL = profile.iconURL
+                self.loadIcon(friendID: friendID, uid: uid, iconURL: profile.iconURL)
             }
         }
     }

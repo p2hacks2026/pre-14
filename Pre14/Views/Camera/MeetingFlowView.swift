@@ -355,7 +355,7 @@ private struct FriendPickerView: View {
                         ForEach(friends.friends) { friend in
                             Button { onPick(friend.id) } label: {
                                 HStack(spacing: Spacing.s16) {
-                                    Avatar(initial: friend.initial, size: 40)
+                                    Avatar(initial: friend.initial, image: friends.icon(for: friend.id), size: 40)
                                     VStack(alignment: .leading, spacing: Spacing.s4) {
                                         Text(friend.name)
                                             .textStyle(.headline)
