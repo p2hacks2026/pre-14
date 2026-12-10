@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 友達（アルバム）の一覧と、画面からの操作。
 /// - 本物: Firestoreの `albums`（招待で作ったもの）。写真は、`AppConfig.photoUploadEnabled` が true になるまで端末内だけ。
-/// - 仮: サンプルの友達、リマインダー設定（端末内だけ）。
+/// - 仮: リマインダー設定（端末内だけ）。サンプルの友達は `showSamples` のとき（プレビュー用）だけ。
 @MainActor
 final class FriendsStore: ObservableObject {
     @Published private(set) var friends: [Friend] = []
@@ -16,9 +16,9 @@ final class FriendsStore: ObservableObject {
     private static let photoLoadInterval: TimeInterval = 60
     private let defaults: UserDefaults
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, showSamples: Bool = AppConfig.showSampleFriends) {
         self.defaults = defaults
-        friends = AppConfig.showSampleFriends ? Friend.samples : []
+        friends = showSamples ? Friend.samples : []
     }
 
     func friend(id: String) -> Friend? { friends.first { $0.id == id } }
@@ -305,5 +305,5 @@ final class FriendsStore: ObservableObject {
 }
 
 extension FriendsStore {
-    static var preview: FriendsStore { FriendsStore(defaults: UserDefaults(suiteName: "preview") ?? .standard) }
+    static var preview: FriendsStore { FriendsStore(defaults: UserDefaults(suiteName: "preview") ?? .standard, showSamples: true) }
 }
