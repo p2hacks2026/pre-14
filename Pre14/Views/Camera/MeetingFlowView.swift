@@ -279,10 +279,11 @@ struct PhotoWordFlow: View {
 
     @State private var step = Step.camera
 
-    /// 枠を重ねて見せるか。
+    /// 枠を重ねて見せるか。友達のページから撮るときに、その友達との写真が0枚の間だけ。
+    /// ホームから撮るときは、まだ相手が決まっていないので、枠は出さない。
     private var showsFrame: Bool {
-        if let friendID { return friends.friend(id: friendID)?.photos.isEmpty ?? false }
-        return friends.friends.contains { $0.photos.isEmpty }
+        guard let friendID else { return false }
+        return friends.friend(id: friendID)?.photos.isEmpty ?? false
     }
 
     var body: some View {
@@ -299,7 +300,7 @@ struct PhotoWordFlow: View {
             PhotoConfirmView(
                 image: image,
                 showsFrame: showsFrame,
-                // 友達が決まっているときは、ここで焼き込む。ホームからは、相手が決まってから焼き込む。
+                // 枠を出すのは友達のページから撮るときだけ。そのときはここで焼き込む。
                 bakesFrame: friendID != nil,
                 onRetake: { step = .camera },
                 onDoneWithWord: { finished, word in
@@ -315,9 +316,8 @@ struct PhotoWordFlow: View {
             FriendPickerView(
                 onBack: { step = .confirm(image) },
                 onPick: { id in
-                    // 選んだ友達に写真がまだないときだけ、枠を焼き込む
-                    let isFirst = friends.friend(id: id)?.photos.isEmpty ?? false
-                    onFinished(id, showsFrame && isFirst ? image.withCameraFrame() : image, word)
+                    // ホームから撮った写真には、枠を付けない
+                    onFinished(id, image, word)
                     dismiss()
                 }
             )
