@@ -88,7 +88,7 @@ struct AlbumView: View {
 
     private func header(_ friend: Friend) -> some View {
         HStack(spacing: Spacing.gap) {
-            Avatar(initial: friend.initial, size: 56)
+            Avatar(initial: friend.initial, image: friends.icon(for: friend.id), size: 56)
             VStack(alignment: .leading, spacing: Spacing.s4) {
                 HStack(alignment: .firstTextBaseline, spacing: Spacing.s8) {
                     Text(friend.name)

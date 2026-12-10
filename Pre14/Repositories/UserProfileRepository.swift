@@ -25,6 +25,21 @@ enum UserProfileRepository {
         }
     }
 
+    /// 友達のアイコン写真を読み込む（`users/{uid}/icon.jpg`、2MBまで）。
+    static func downloadIcon(
+        uid: String,
+        completion: @escaping FirestoreRepository.Completion<Data>
+    ) {
+        Firebase.storage.reference(withPath: "users/\(uid)/icon.jpg")
+            .getData(maxSize: 2 * 1024 * 1024) { data, error in
+                if let data {
+                    completion(.success(data))
+                } else {
+                    completion(.failure(error ?? FirestoreRepositoryError.missingTransactionResult))
+                }
+            }
+    }
+
     static func save(
         _ profile: UserProfile,
         completion: @escaping FirestoreRepository.Completion<Void>

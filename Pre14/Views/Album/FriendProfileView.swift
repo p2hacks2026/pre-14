@@ -67,7 +67,7 @@ struct FriendProfileView: View {
 
     private func header(_ friend: Friend) -> some View {
         VStack(spacing: Spacing.s4) {
-            Avatar(initial: friend.initial, size: 80)
+            Avatar(initial: friend.initial, image: friends.icon(for: friend.id), size: 80)
                 .padding(.bottom, Spacing.s8)
             Text(friend.name)
                 .textStyle(.titleMedium)

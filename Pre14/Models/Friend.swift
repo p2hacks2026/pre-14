@@ -42,6 +42,8 @@ struct Friend: Identifiable, Equatable {
     var zodiacSign = ""
     var mbti = ""
     var bio = ""
+    /// 相手がStorageに上げたアイコン写真のURL。nil = アイコンなし（頭文字を出す）。
+    var iconURL: String?
     var colors: GradientPair
     var metAt: Date
     var photos: [AlbumPhoto] = []

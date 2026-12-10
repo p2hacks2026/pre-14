@@ -122,7 +122,8 @@ struct HomeView: View {
                             userID: friend.publicID,
                             found: friend.found,
                             foundBy: friend.foundBy,
-                            photo: friend.heroPhoto?.image.map { Image(uiImage: $0) }
+                            photo: friend.heroPhoto?.image.map { Image(uiImage: $0) },
+                            avatar: friends.icon(for: friend.id)
                         )
                     }
                     .buttonStyle(.plain)

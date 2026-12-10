@@ -145,3 +145,8 @@ firebase deploy --only firestore:rules,storage --project <project-id>
 - 写真の詳細の「…」→「写真を削除」で、画面の真ん中に確認ダイアログを出す（旧：標準のアラート）。後ろを暗くし（`Color.dim`）、「削除」（赤い文字）と「キャンセル」（アクセントの縁）を縦に並べる。暗い部分を押すと閉じる。
 - ダイアログは `appConfirmDialog(isPresented:title:message:onConfirm:)`（`SheetStyle.swift`）。友達の削除（Figma 27）にも、同じ部品が使える（いまは標準のアラートのまま）。
 - 削除は、いまは「この端末で非表示」だけ（`FriendsStore.deletePhoto`）。Firestore／Storageの写真は消えず、相手の端末にも残る。ダイアログの文（「元には戻せません」）はFigmaのまま。実際に消すには、ルール（`photos` の `delete`）と、だれが消せるかの決めが要る。
+
+## 友達のアイコン写真
+- 相手のプロフィール（`users/{uid}.iconURL`）にアイコンがあれば、Storageの `users/{uid}/icon.jpg` から読み込んで、友達の `Avatar` に出す（友達と交換の表示・ホームの友達カード・友達との写真のヘッダー・友達のプロフィール・「誰と撮った？」）。アイコンがない・読めないときは、これまでどおり頭文字を出す。
+- 読み込んだ写真は、端末のキャッシュ（`Caches/friend-icons/{uid}.jpg`）に保存し、同じ `iconURL` のあいだは再ダウンロードしない。相手がアイコンを変えると `iconURL` が変わるので、次にホームを読み込んだときに取り直す。
+- Storageのルールは、`users/{uid}/icon.jpg` をログイン済みなら読めるので、変更なし。
