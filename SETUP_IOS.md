@@ -1,5 +1,7 @@
 # iOS（Xcode）セットアップ
 
+アプリの表示名は「¡Charmicle!」（読みはチャミクル）。`project.yml` の `INFOPLIST_KEY_CFBundleDisplayName` で決めている。Bundle ID・ターゲット名・フォルダ名は `Pre14` のまま。
+
 ## 1. Firebase側（Macがない人でも可）
 [Firebaseコンソール](https://console.firebase.google.com/)で行う。利用規約の同意・支払い情報は本人が入力する。
 1. プロジェクトを作成

@@ -297,7 +297,7 @@ final class InviteShareSource: NSObject, UIActivityItemSource {
     init(url: URL) { self.url = url }
 
     static func message(for url: URL) -> String {
-        "OverTureで友達になろう！アプリを入れたら、このリンクを開いてね（押せないときは、リンクをコピーしてSafariのアドレス欄に貼ってね）\n\(url.absoluteString)"
+        "¡Charmicle!で友達になろう！アプリを入れたら、このリンクを開いてね（押せないときは、リンクをコピーしてSafariのアドレス欄に貼ってね）\n\(url.absoluteString)"
     }
 
     func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
@@ -311,7 +311,7 @@ final class InviteShareSource: NSObject, UIActivityItemSource {
 
     func activityViewController(_ activityViewController: UIActivityViewController,
                                 subjectForActivityType activityType: UIActivity.ActivityType?) -> String {
-        "OverTureへの招待"
+        "¡Charmicle!への招待"
     }
 }
 

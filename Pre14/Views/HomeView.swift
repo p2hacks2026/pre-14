@@ -18,7 +18,7 @@ struct HomeView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.s16) {
-                        Text("クリオネ")
+                        Text("¡Charmicle!")
                             .textStyle(.titleLarge)
                             .foregroundStyle(Color.textSub)
                             .padding(.bottom, Spacing.s8)
