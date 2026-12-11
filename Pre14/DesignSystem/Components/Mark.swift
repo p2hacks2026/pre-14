@@ -59,11 +59,21 @@ struct MarkHeading: View {
     let mark: Mark
     let count: Int
 
+    /// 記号を置く枠の幅。全角の「！」は字の両側に余白があり、半角の「¡」は細いので、
+    /// 同じ幅の枠の中央に置いて、2行の記号と見出しの書き出しをそろえる。
+    private static let symbolWidth = AppTextStyle.label.size
+
     var body: some View {
-        Text("\(mark.symbol) \(mark.title) \(count)")
-            .textStyle(.label)
-            .foregroundStyle(Color.textSub)
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(alignment: .firstTextBaseline, spacing: Spacing.s4) {
+            Text(mark.symbol)
+                .frame(width: Self.symbolWidth, alignment: .center)
+            Text("\(mark.title) \(count)")
+                .multilineTextAlignment(.leading)
+        }
+        .textStyle(.label)
+        .foregroundStyle(Color.textSub)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(mark.title) \(count)")
     }
 }
