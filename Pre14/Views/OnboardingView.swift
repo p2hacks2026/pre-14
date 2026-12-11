@@ -142,7 +142,7 @@ struct OnboardingView: View {
 
     private var nameField: some View {
         LabeledField(title: "名前", hint: profile.isNameValid || profile.name.isEmpty ? nil : "\(MyProfile.nameMaxLength)文字以内で入力してね") {
-            TextField("", text: $profile.name, prompt: placeholder("なお"))
+            TextField("", text: $profile.name, prompt: placeholder("名前を入れてね"))
                 .focused($focused, equals: .name)
                 .submitLabel(.next)
                 .onSubmit { focused = .id }
@@ -158,7 +158,7 @@ struct OnboardingView: View {
             title: "ID",
             hint: profile.publicID.isEmpty || profile.isIDValid ? "5〜20文字（英数字・ . _ - が使えます）" : "5文字以上で、英数字・ . _ - だけ使えます"
         ) {
-            TextField("", text: $profile.publicID, prompt: placeholder("nao0701"))
+            TextField("", text: $profile.publicID, prompt: placeholder("IDを入れてね"))
                 .focused($focused, equals: .id)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
