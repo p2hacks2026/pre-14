@@ -7,7 +7,7 @@ struct OnboardingView: View {
         case onboarding
         case edit
 
-        var title: String { self == .onboarding ? "クリオネへようこそ" : "プロフィールを編集" }
+        var title: String { self == .onboarding ? "¡Charmicle!へようこそ" : "プロフィールを編集" }
         var subtitle: String { self == .onboarding ? "あなたのことを教えてね（あとから変えられます）" : "変更したい項目を直してね" }
         var buttonTitle: String { self == .onboarding ? "はじめる" : "保存" }
     }
