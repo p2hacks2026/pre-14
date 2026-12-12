@@ -7,6 +7,7 @@ struct FriendProfileView: View {
     /// 友達を消したあと、ホームまで戻る。
     let onDeleted: () -> Void
     @EnvironmentObject private var friends: FriendsStore
+    @EnvironmentObject private var store: ProfileStore
     @Environment(\.dismiss) private var dismiss
     @State private var showDeleteConfirm = false
 
@@ -29,7 +30,7 @@ struct FriendProfileView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .task { friends.loadProfileWords(friendID: friendID) }
+        .task { friends.loadProfileWords(friendID: friendID, myUID: store.uid) }
         .alert(
             "\(friends.friend(id: friendID)?.name ?? "友達") を友達から削除しますか？",
             isPresented: $showDeleteConfirm

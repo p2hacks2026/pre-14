@@ -114,7 +114,9 @@ service cloud.firestore {
           && get(
             /databases/$(database)/documents/albums/$(sourceAlbumID())/photos/$(sourcePhotoID())
           ).data.goodPoints[request.auth.uid] == request.resource.data.word;
-        allow update, delete: if false;
+        allow update: if false;
+        // 写真を削除したとき、書いた本人だけが、自分が足した言葉を取り下げられる。
+        allow delete: if isSignedIn() && resource.data.fromUID == request.auth.uid;
       }
     }
 

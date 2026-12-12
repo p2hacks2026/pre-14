@@ -8,6 +8,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -365,6 +366,29 @@ describe('receivedWords on a profile', () => {
     await assertFails(updateDoc(wordRef(a, 'member-b'), { word: 'かえた' }));
     const anonymous = testEnvironment.unauthenticatedContext();
     await assertFails(getDocs(collection(anonymous.firestore(), 'users', 'member-b', 'receivedWords')));
+  });
+});
+
+describe('withdrawing a published word', () => {
+  const wordID = `${albumId}_${photoId}`;
+  const wordRef = (context, toUID) =>
+    doc(context.firestore(), 'users', toUID, 'receivedWords', wordID);
+
+  beforeEach(async () => {
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(wordRef(context, 'member-b'), {
+        word: 'やさしい',
+        fromUID: 'member-a',
+        createdAt: new Date('2026-01-02T00:00:00Z'),
+      });
+    });
+  });
+
+  it('lets only the writer delete the word', async () => {
+    await assertFails(deleteDoc(wordRef(testEnvironment.authenticatedContext('member-b'), 'member-b')));
+    await assertFails(deleteDoc(wordRef(testEnvironment.authenticatedContext('outsider'), 'member-b')));
+    await assertFails(deleteDoc(wordRef(testEnvironment.unauthenticatedContext(), 'member-b')));
+    await assertSucceeds(deleteDoc(wordRef(testEnvironment.authenticatedContext('member-a'), 'member-b')));
   });
 });
 

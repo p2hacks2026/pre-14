@@ -75,15 +75,23 @@ final class FriendsStore: ObservableObject {
     // MARK: プロフィールの「もらった言葉」
 
     /// 友達がもらった言葉すべて（ほかの友達からのものも含む）を読む。写真は見えず、言葉だけ。
-    func loadProfileWords(friendID: String) {
+    /// この端末で削除した写真の言葉は出さない。自分が足したものは、ついでに取り下げる（削除の前に公開した言葉の後始末）。
+    func loadProfileWords(friendID: String, myUID: String?) {
         guard AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-"),
               let uid = friend(id: friendID)?.uid else { return }
         ReceivedWordRepository.fetch(for: uid) { [weak self] result in
             switch result {
             case .failure(let error):
                 print("もらった言葉の読み込みに失敗: \(error)")
-            case .success(let words):
-                Task { @MainActor in self?.profileWords[friendID] = words }
+            case .success(let items):
+                Task { @MainActor in
+                    guard let self else { return }
+                    let hidden = self.hiddenPhotoIDs
+                    for item in items where hidden.contains(item.photoID) && item.fromUID == myUID {
+                        ReceivedWordRepository.unpublish(photoID: item.photoID, albumID: friendID, toUID: uid)
+                    }
+                    self.profileWords[friendID] = items.filter { !hidden.contains($0.photoID) }.map(\.word)
+                }
             }
         }
     }
@@ -416,7 +424,14 @@ final class FriendsStore: ObservableObject {
         guard let f = friends.firstIndex(where: { $0.id == friendID }) else { return }
         if let removed = friends[f].photos.first(where: { $0.id == photoID }) {
             // 数え直さず、消した写真ぶんだけ引く（サンプルの友達の固定の数も壊さない）
-            if removed.word != nil { friends[f].found = max(0, friends[f].found - 1) }
+            if let mine = removed.word {
+                friends[f].found = max(0, friends[f].found - 1)
+                // 相手のプロフィールに足した言葉も取り下げる
+                if let i = profileWords[friendID]?.firstIndex(of: mine) { profileWords[friendID]?.remove(at: i) }
+                if AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-"), let otherUID = friends[f].uid {
+                    ReceivedWordRepository.unpublish(photoID: photoID, albumID: friendID, toUID: otherUID)
+                }
+            }
             if let theirs = removed.friendWord {
                 friends[f].foundBy = max(0, friends[f].foundBy - 1)
                 if let i = friends[f].receivedWords.firstIndex(of: theirs) { friends[f].receivedWords.remove(at: i) }

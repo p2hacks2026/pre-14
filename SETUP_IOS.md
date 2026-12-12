@@ -124,6 +124,7 @@ firebase deploy --only firestore:rules,storage --project <project-id>
 - 言葉は、その友達がもらった言葉すべて（ほかの友達からのものも含む。写真は見えず、言葉だけ）。`users/{友達のUID}/receivedWords/{アルバムID}_{写真ID}` に、`word`・`fromUID`・`createdAt` を持つ。書いた本人が、同じアルバムの相手に向けて、写真の `goodPoints` に書いた言葉と同じものだけ、1回だけ足せる（ルールで確認）。読み取りは、認証済みのユーザーなら誰でもできる。書いた人の名前は、画面には出さない。
 - 足すのは `ReceivedWordRepository.publish`（`FriendsStore.publishWord`）。言葉を書いたとき、写真を送ったとき、写真を読み込んだとき（これまでの言葉の補い）に呼ぶ。足し終えたものは端末に覚えて（`publishedWordIDs`）、2回目以降は何もしない。読むのは `FriendsStore.loadProfileWords`。読み込めるまでは、自分が書いた言葉だけを出す。サンプルの友達は `Friend.receivedWords`。数は `Friend.found` / `Friend.foundBy`（その友達との数）。
 - ルールを変えたので、`firebase deploy --only firestore:rules --project pre-14` で公開するまで、言葉は足せない（読み込みは、空になるだけ）。
+- 写真を削除したとき（この端末で非表示にするだけで、Firestore／Storageからは消えない）、自分が足した言葉は `ReceivedWordRepository.unpublish` で取り下げる。ルールは、書いた本人だけが `receivedWords` を削除できる。この端末で削除した写真の言葉は、プロフィールに出さず、前に足したものがあれば取り下げる。削除の取り下げのルールを公開するまでは、相手のプロフィールの言葉は消えない。
 - 友達の削除は、いまは「この端末で非表示」（Firestoreのアルバムは消さない。再び招待を受けると戻る）。
 
 ## 写真の確認でいいところを書く（Figma 17・17b・17c）
