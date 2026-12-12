@@ -12,6 +12,8 @@ final class FriendsStore: ObservableObject {
     @Published var sendError: String?
     /// 友達のアイコン写真（友達ID → 画像）。相手のプロフィールに `iconURL` があるときだけ読み込む。
     @Published private(set) var icons: [String: UIImage] = [:]
+    /// 友達のプロフィールに並べる、その友達がもらった言葉すべて（友達ID → 言葉）。ほかの人からのものも含む。
+    @Published private(set) var profileWords: [String: [String]] = [:]
 
     private let hiddenKey = "hiddenAlbumIDs"
     private let hiddenPhotosKey = "hiddenPhotoIDs"
@@ -22,6 +24,9 @@ final class FriendsStore: ObservableObject {
     private var iconSources: [String: String] = [:]   // 友達ID → 読み込み済みの iconURL
     private var iconLoading: Set<String> = []          // 読み込み中の友達ID
     private let iconURLsKey = "friendIconURLs"          // 相手のUID → 端末に保存した iconURL
+    private let publishedWordsKey = "publishedWordIDs"  // 相手のプロフィールに足し終えた「友達ID_写真ID」
+    private lazy var publishedWordIDs = Set(defaults.stringArray(forKey: publishedWordsKey) ?? [])
+    private var publishingWordIDs: Set<String> = []     // 足している最中の「友達ID_写真ID」
 
     init(defaults: UserDefaults = .standard, showSamples: Bool = AppConfig.showSampleFriends) {
         self.defaults = defaults
@@ -63,6 +68,46 @@ final class FriendsStore: ObservableObject {
                 self.defaults.set(latest, forKey: self.iconURLsKey)
                 self.icons[friendID] = image
                 self.iconSources[friendID] = iconURL
+            }
+        }
+    }
+
+    // MARK: プロフィールの「もらった言葉」
+
+    /// 友達がもらった言葉すべて（ほかの友達からのものも含む）を読む。写真は見えず、言葉だけ。
+    func loadProfileWords(friendID: String) {
+        guard AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-"),
+              let uid = friend(id: friendID)?.uid else { return }
+        ReceivedWordRepository.fetch(for: uid) { [weak self] result in
+            switch result {
+            case .failure(let error):
+                print("もらった言葉の読み込みに失敗: \(error)")
+            case .success(let words):
+                Task { @MainActor in self?.profileWords[friendID] = words }
+            }
+        }
+    }
+
+    /// 自分が写真に書いた言葉を、相手のプロフィールの「もらった言葉」に足す。足し終えたものは、2回目以降は何もしない。
+    private func publishWord(_ word: String, photoID: String, friendID: String, myUID: String) {
+        guard AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-"),
+              let otherUID = friend(id: friendID)?.uid else { return }
+        let key = "\(friendID)_\(photoID)"
+        guard !publishedWordIDs.contains(key), !publishingWordIDs.contains(key) else { return }
+        publishingWordIDs.insert(key)
+        ReceivedWordRepository.publish(
+            word: word, photoID: photoID, albumID: friendID, toUID: otherUID, fromUID: myUID
+        ) { [weak self] result in
+            Task { @MainActor in
+                guard let self else { return }
+                self.publishingWordIDs.remove(key)
+                switch result {
+                case .success:
+                    self.publishedWordIDs.insert(key)
+                    self.defaults.set(Array(self.publishedWordIDs), forKey: self.publishedWordsKey)
+                case .failure(let error):
+                    print("もらった言葉の公開に失敗: \(error)")   // 次の読み込みでやり直す
+                }
             }
         }
     }
@@ -256,7 +301,8 @@ final class FriendsStore: ObservableObject {
                     }
                     self?.sendError = "写真を送れませんでした。通信を確認して、もう一度撮ってください。"
                 case .success:
-                    break   // 端末内の写真は最初からFirestoreと同じIDなので、入れ替えは要らない
+                    // 端末内の写真は最初からFirestoreと同じIDなので、入れ替えは要らない
+                    if let word { self?.publishWord(word, photoID: localID, friendID: friendID, myUID: myUID) }
                 }
             }
         }
@@ -276,7 +322,7 @@ final class FriendsStore: ObservableObject {
             for photo in remote {
                 let mine = photo.goodPoints[myUID]
                 let theirs = photo.goodPoints.first { $0.key != myUID }?.value
-                Task { @MainActor in self?.applyRemote(photo, mine: mine, theirs: theirs, friendID: friendID) }
+                Task { @MainActor in self?.applyRemote(photo, mine: mine, theirs: theirs, friendID: friendID, myUID: myUID) }
             }
         }
     }
@@ -294,7 +340,7 @@ final class FriendsStore: ObservableObject {
                     for photo in remote {
                         let mine = photo.goodPoints[myUID]
                         let theirs = photo.goodPoints.first { $0.key != myUID }?.value
-                        self?.applyRemote(photo, mine: mine, theirs: theirs, friendID: friendID)
+                        self?.applyRemote(photo, mine: mine, theirs: theirs, friendID: friendID, myUID: myUID)
                     }
                 }
             }
@@ -305,9 +351,10 @@ final class FriendsStore: ObservableObject {
         photoListeners.removeValue(forKey: friendID)?.remove()
     }
 
-    private func applyRemote(_ photo: Photo, mine: String?, theirs: String?, friendID: String) {
+    private func applyRemote(_ photo: Photo, mine: String?, theirs: String?, friendID: String, myUID: String) {
         guard let f = friends.firstIndex(where: { $0.id == friendID }),
               !hiddenPhotoIDs.contains(photo.id) else { return }
+        if let mine { publishWord(mine, photoID: photo.id, friendID: friendID, myUID: myUID) }
         if let p = friends[f].photos.firstIndex(where: { $0.id == photo.id }) {
             friends[f].photos[p].word = mine
             friends[f].photos[p].friendWord = theirs
@@ -350,7 +397,10 @@ final class FriendsStore: ObservableObject {
         recountFound(friendIndex: f)
         guard AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-"), let myUID else { return }
         PhotoRepository.addGoodPoint(trimmed, photoID: photoID, in: friendID, byUID: myUID) { [weak self] result in
-            guard case .failure(let error) = result else { return }
+            guard case .failure(let error) = result else {
+                Task { @MainActor in self?.publishWord(trimmed, photoID: photoID, friendID: friendID, myUID: myUID) }
+                return
+            }
             print("いいところの保存に失敗: \(error)")
             Task { @MainActor in
                 guard let self, let f = self.friends.firstIndex(where: { $0.id == friendID }),

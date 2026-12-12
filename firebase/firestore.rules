@@ -83,6 +83,39 @@ service cloud.firestore {
         && hasMatchingPublicID(uid)
         && oldPublicIDReleased();
       allow delete: if false;
+
+      // 友達のプロフィールに並べる「もらった言葉」。写真は2人だけのまま、言葉だけを公開する。
+      // ドキュメントIDは「{アルバムID}_{写真ID}」。書いた本人だけが、同じアルバムの相手に向けて、
+      // 写真に書いた言葉と同じものを、1回だけ足せる。
+      match /receivedWords/{wordID} {
+        function sourceAlbumID() {
+          return wordID.split('_')[0];
+        }
+
+        function sourcePhotoID() {
+          return wordID.split('_')[1];
+        }
+
+        allow get, list: if isSignedIn();
+        allow create: if isSignedIn()
+          && wordID.split('_').size() == 2
+          && uid != request.auth.uid
+          && request.resource.data.keys().hasOnly(['word', 'fromUID', 'createdAt'])
+          && request.resource.data.keys().hasAll(['word', 'fromUID', 'createdAt'])
+          && request.resource.data.fromUID == request.auth.uid
+          && request.resource.data.word is string
+          && request.resource.data.word.size() > 0
+          && request.resource.data.word.size() <= 12
+          && request.resource.data.createdAt == request.time
+          && isAlbumMember(sourceAlbumID())
+          && uid in get(
+            /databases/$(database)/documents/albums/$(sourceAlbumID())
+          ).data.memberUIDs
+          && get(
+            /databases/$(database)/documents/albums/$(sourceAlbumID())/photos/$(sourcePhotoID())
+          ).data.goodPoints[request.auth.uid] == request.resource.data.word;
+        allow update, delete: if false;
+      }
     }
 
     // 公開IDの検索キーは小文字にそろえ、プロフィールの表示値は入力時の表記を保つ。
