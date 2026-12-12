@@ -18,6 +18,7 @@ final class FriendsStore: ObservableObject {
     private let hiddenKey = "hiddenAlbumIDs"
     private let hiddenPhotosKey = "hiddenPhotoIDs"
     private var lastPhotoLoad: [String: Date] = [:]
+    private var lastWordsLoad: [String: Date] = [:]
     private static let photoLoadInterval: TimeInterval = 60
     private let defaults: UserDefaults
     private var photoListeners: [String: ListenerRegistration] = [:]
@@ -74,12 +75,34 @@ final class FriendsStore: ObservableObject {
         }
     }
 
+    // MARK: 友達について数える数（友達のプロフィールとホームのカードで、同じ数を出す）
+
+    /// その友達がもらった言葉すべて（ほかの友達からのものも含む。写真は見えない）。
+    /// 読み込めるまでは、自分が書いた言葉だけ。サンプルの友達は、決まった言葉。
+    func receivedWords(of friend: Friend) -> [String] {
+        profileWords[friend.id]
+            ?? (friend.uid == nil ? friend.receivedWords : friend.photos.compactMap(\.word))
+    }
+
+    /// ！ 見つけた：この友達が書いた言葉の累計（自分以外の相手に書いたものも含む）。まだ分からないときは、自分に書いてくれた数。
+    func foundCount(of friend: Friend) -> Int {
+        friend.uid == nil ? friend.found : (friend.totalFound ?? friend.foundBy)
+    }
+
+    /// ¡ 見つけられた：この友達がもらった言葉の数（プロフィールの丸と同じ）。
+    func foundByCount(of friend: Friend) -> Int {
+        friend.uid == nil ? friend.foundBy : receivedWords(of: friend).count
+    }
+
     // MARK: プロフィールの「もらった言葉」
 
     /// 友達がもらった言葉すべて（ほかの友達からのものも含む）を読む。写真は見えず、言葉だけ。
-    func loadProfileWords(friendID: String) {
+    /// ホームの読み込みでは、同じ友達を1分あけてから読む（`force` が true のプロフィールを開いたときは、すぐ読む）。
+    func loadProfileWords(friendID: String, force: Bool = true) {
         guard AppConfig.photoUploadEnabled, !friendID.hasPrefix("sample-"),
               let uid = friend(id: friendID)?.uid else { return }
+        if !force, let last = lastWordsLoad[friendID], Date().timeIntervalSince(last) < Self.photoLoadInterval { return }
+        lastWordsLoad[friendID] = Date()
         ReceivedWordRepository.fetch(for: uid) { [weak self] result in
             switch result {
             case .failure(let error):
@@ -142,6 +165,7 @@ final class FriendsStore: ObservableObject {
                         metAt: album.metAt, lastUpdatedAt: album.lastUpdatedAt ?? album.metAt
                     )
                     self?.loadPhotos(friendID: album.id, myUID: myUID)
+                    self?.loadProfileWords(friendID: album.id, force: false)   // ホームのカードの ¡ を、プロフィールと同じ数にする
                 }
             }
         }

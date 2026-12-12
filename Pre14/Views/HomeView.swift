@@ -120,8 +120,8 @@ struct HomeView: View {
                         FriendCard(
                             name: friend.name,
                             userID: friend.publicID,
-                            found: friend.found,
-                            foundBy: friend.foundBy,
+                            found: friends.foundCount(of: friend),
+                            foundBy: friends.foundByCount(of: friend),
                             photo: friend.heroPhoto?.image.map { Image(uiImage: $0) },
                             avatar: friends.icon(for: friend.id)
                         )
