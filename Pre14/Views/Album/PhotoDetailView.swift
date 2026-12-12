@@ -30,7 +30,7 @@ struct PhotoDetailView: View {
 
     var body: some View {
         ZStack {
-            ScreenBackground(glows: GlowPreset.home)
+            AppBackground(glow: .home)
 
             if let friend, let photo = current {
                 VStack(alignment: .leading, spacing: Spacing.s12) {
