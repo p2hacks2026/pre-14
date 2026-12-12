@@ -58,7 +58,7 @@ struct MeetCameraView: View {
 
     var body: some View {
         ZStack {
-            Color.appDeep.ignoresSafeArea()
+            Color.base.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 topBar
@@ -86,19 +86,19 @@ struct MeetCameraView: View {
     private var topBar: some View {
         VStack(spacing: 10) {
             HStack {
-                GlassCircleButton(systemName: "xmark", action: onClose)
+                IconButton(systemName: "xmark", label: "閉じる", action: onClose)
                 Spacer()
             }
             Text(caption)
                 .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Color.appText)
+                .foregroundStyle(Color.textMain)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .background(.ultraThinMaterial, in: Capsule())
             if let message = camera.message {
                 Text(message)
                     .font(.system(size: 12))
-                    .foregroundStyle(Color.appTextSub)
+                    .foregroundStyle(Color.textSub)
                     .multilineTextAlignment(.center)
             }
         }
@@ -126,10 +126,10 @@ struct MeetCameraView: View {
                 PhotosPicker(selection: $pickerItem, matching: .images) {
                     Text("ライブラリ")
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Color.appText)
+                        .foregroundStyle(Color.textMain)
                         .padding(.horizontal, 16)
                         .frame(height: 34)
-                        .glassBackground(Capsule())
+                        .glassSurface(in: Capsule())
                 }
             } else {
                 Color.clear.frame(width: 44, height: 44)
@@ -137,10 +137,10 @@ struct MeetCameraView: View {
             Spacer()
             Button { camera.capture() } label: {
                 Circle()
-                    .fill(Color.appText)
+                    .fill(Color.textMain)
                     .frame(width: 62, height: 62)
                     .padding(4)
-                    .overlay(Circle().strokeBorder(Color.appText, lineWidth: 3))
+                    .overlay(Circle().strokeBorder(Color.textMain, lineWidth: 3))
             }
             .buttonStyle(.plain)
             Spacer()
@@ -150,7 +150,7 @@ struct MeetCameraView: View {
         .padding(.top, 24)
         .padding(.bottom, 16)
         .frame(maxWidth: .infinity)
-        .background(Color.appBase.ignoresSafeArea(edges: .bottom))
+        .background(Color.base.ignoresSafeArea(edges: .bottom))
     }
 }
 
@@ -190,22 +190,22 @@ struct PhotoConfirmView: View {
 
     var body: some View {
         ZStack {
-            Color.appBase.ignoresSafeArea()
+            Color.base.ignoresSafeArea()
 
             VStack(spacing: 0) {
                 ZStack {
                     Text("写真の確認")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Color.appText)
+                        .foregroundStyle(Color.textMain)
                     HStack {
                         Spacer()
                         Button { image = image.rotatedClockwise() } label: {
                             Text("回転")
                                 .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(Color.appText)
+                                .foregroundStyle(Color.textMain)
                                 .padding(.horizontal, 12)
                                 .frame(height: 30)
-                                .glassBackground(Capsule())
+                                .glassSurface(in: Capsule())
                         }
                         .buttonStyle(.plain)
                     }
@@ -237,17 +237,18 @@ struct PhotoConfirmView: View {
                 } else {
                     Text("向きがちがうときは「回転」で直せます")
                         .font(.system(size: 12))
-                        .foregroundStyle(Color.appText)
+                        .foregroundStyle(Color.textMain)
                         .padding(.top, 12)
                 }
                 Spacer(minLength: 0)
 
                 HStack(spacing: 12) {
-                    GlassPillButton(title: "やり直す", action: onRetake)
-                    PrimaryButton(title: "完了", isEnabled: onDoneWithWord == nil || !trimmedWord.isEmpty) {
+                    AppButton(title: "やり直す", style: .glass, action: onRetake)
+                    AppButton(title: "完了") {
                         let finished = showsFrame && bakesFrame ? image.withCameraFrame() : image
                         if let onDoneWithWord { onDoneWithWord(finished, trimmedWord) } else { onDone(finished) }
                     }
+                    .disabled(onDoneWithWord != nil && trimmedWord.isEmpty)
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
@@ -433,7 +434,7 @@ private struct PhotoSourceFlow: ViewModifier {
                     onCancel: { isPresented = false }
                 )
                 .presentationDetents([.height(260)])
-                .appSheetStyle()
+                .appSheet()
             }
             .fullScreenCover(item: $stage, onDismiss: openNext) { stage in
                 switch stage {
@@ -494,12 +495,12 @@ struct PhotoSourceSheet: View {
         VStack(spacing: 12) {
             Text(title)
                 .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Color.appText)
+                .foregroundStyle(Color.textMain)
                 .padding(.top, 24)
                 .padding(.bottom, 4)
-            PrimaryButton(title: "写真を撮る", action: onCamera)
-            GlassPillButton(title: "ライブラリから選ぶ", action: onLibrary)
-            GlassPillButton(title: "キャンセル", action: onCancel)
+            AppButton(title: "写真を撮る", action: onCamera)
+            AppButton(title: "ライブラリから選ぶ", style: .glass, action: onLibrary)
+            AppButton(title: "キャンセル", style: .glass, action: onCancel)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 20)
