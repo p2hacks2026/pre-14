@@ -30,7 +30,7 @@ struct PhotoDetailView: View {
 
     var body: some View {
         ZStack {
-            ScreenBackground(glows: GlowPreset.home)
+            AppBackground(glow: .home)
 
             if let friend, let photo = current {
                 VStack(alignment: .leading, spacing: Spacing.s12) {
@@ -64,7 +64,7 @@ struct PhotoDetailView: View {
 
     private var topBar: some View {
         HStack {
-            BackButton()
+            DismissButton()
             Spacer()
             Menu {
                 Button("写真を削除", role: .destructive) { showDeleteConfirm = true }
@@ -73,7 +73,7 @@ struct PhotoDetailView: View {
                     .font(.system(size: 20, weight: .medium))
                     .foregroundStyle(Color.textMain)
                     .frame(width: 44, height: 44)
-                    .glassBackground(Circle())
+                    .glassSurface(in: Circle())
             }
         }
     }
@@ -83,7 +83,7 @@ struct PhotoDetailView: View {
             ForEach(photos) { photo in
                 PhotoThumb(photo: photo, cornerRadius: Radius.card)
                     .overlay(alignment: .topLeading) {
-                        if photo.isFirstMeeting { PhotoChip(text: "はじめまして").padding(Spacing.s12) }
+                        if photo.isFirstMeeting { PhotoTag(text: "はじめまして").padding(Spacing.s12) }
                     }
                     .tag(photo.id)
             }
@@ -102,7 +102,12 @@ struct PhotoDetailView: View {
     }
 
     private func arrow(_ systemName: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        GlassCircleButton(systemName: systemName, size: 36, action: action)
+        IconButton(
+            systemName: systemName,
+            label: systemName == "chevron.left" ? "前の写真" : "次の写真",
+            size: 36,
+            action: action
+        )
             .opacity(enabled ? 1 : 0)
             .disabled(!enabled)
     }
