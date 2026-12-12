@@ -10,6 +10,8 @@ struct UserProfile: Identifiable {
     let mbti: String?
     let location: String?
     let bio: String?
+    /// この人が書いた言葉の累計（全部の友達ぶん）。まだ保存していない人は nil。
+    let foundCount: Int?
 
     init(
         id: String,
@@ -19,7 +21,8 @@ struct UserProfile: Identifiable {
         zodiacSign: String? = nil,
         mbti: String? = nil,
         location: String? = nil,
-        bio: String? = nil
+        bio: String? = nil,
+        foundCount: Int? = nil
     ) {
         self.id = id
         self.name = name
@@ -29,6 +32,7 @@ struct UserProfile: Identifiable {
         self.mbti = mbti
         self.location = location
         self.bio = bio
+        self.foundCount = foundCount
     }
 
     init(document: DocumentSnapshot) throws {
@@ -69,6 +73,7 @@ struct UserProfile: Identifiable {
             in: data,
             documentPath: document.reference.path
         )
+        self.foundCount = data["foundCount"] as? Int
     }
 }
 

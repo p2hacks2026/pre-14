@@ -25,6 +25,8 @@ final class FriendsStore: ObservableObject {
     private var iconLoading: Set<String> = []          // 読み込み中の友達ID
     private let iconURLsKey = "friendIconURLs"          // 相手のUID → 端末に保存した iconURL
     private let publishedWordsKey = "publishedWordIDs"  // 相手のプロフィールに足し終えた「友達ID_写真ID」
+    private var myUID: String?
+    private var foundSyncTask: Task<Void, Never>?
     private lazy var publishedWordIDs = Set(defaults.stringArray(forKey: publishedWordsKey) ?? [])
     private var publishingWordIDs: Set<String> = []     // 足している最中の「友達ID_写真ID」
 
@@ -116,6 +118,7 @@ final class FriendsStore: ObservableObject {
 
     /// 自分が入っているアルバムを読み込み、相手のプロフィールを取って友達にする。
     func reload(myUID: String) {
+        self.myUID = myUID
         FirestoreRepository.fetchAlbums(for: myUID) { [weak self] result in
             switch result {
             case .failure(let error):
@@ -153,13 +156,14 @@ final class FriendsStore: ObservableObject {
             name: profile?.name ?? "友達", publicID: profile?.publicID ?? "",
             location: profile?.location ?? "", zodiacSign: profile?.zodiacSign ?? "",
             mbti: profile?.mbti ?? "", bio: profile?.bio ?? "", iconURL: profile?.iconURL,
-            colors: Self.colors(for: albumID), metAt: metAt, lastUpdatedAt: lastUpdatedAt
+            colors: Self.colors(for: albumID), metAt: metAt, lastUpdatedAt: lastUpdatedAt,
+            totalFound: profile?.foundCount
         ))
         loadIcon(friendID: albumID, uid: otherUID, iconURL: profile?.iconURL)
     }
 
-    /// 仮の名前で入れた友達のプロフィールを、もう一度読んで直す。
-    private func refreshProfile(friendID: String) {
+    /// 友達のプロフィールを、もう一度読んで直す（仮の名前の直し、書いた言葉の累計の更新）。
+    func refreshProfile(friendID: String) {
         guard let uid = friend(id: friendID)?.uid else { return }
         FirestoreRepository.fetchUserProfile(uid: uid) { [weak self] result in
             guard case .success(let profile?) = result else { return }
@@ -172,7 +176,30 @@ final class FriendsStore: ObservableObject {
                 self.friends[i].mbti = profile.mbti ?? ""
                 self.friends[i].bio = profile.bio ?? ""
                 self.friends[i].iconURL = profile.iconURL
+                self.friends[i].totalFound = profile.foundCount
                 self.loadIcon(friendID: friendID, uid: uid, iconURL: profile.iconURL)
+            }
+        }
+    }
+
+    /// 自分が書いた言葉の累計（全部の友達ぶん）を、自分のプロフィールに保存する。友達のプロフィールの「！ 見つけた」になる。
+    /// 数が変わってから2秒あけて、変わったときだけ書く。
+    private func syncFoundTotal() {
+        guard AppConfig.photoUploadEnabled, let myUID else { return }
+        let key = "syncedFoundTotal_\(myUID)"
+        foundSyncTask?.cancel()
+        foundSyncTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard !Task.isCancelled, let self else { return }
+            let total = self.friends.filter { $0.uid != nil }.reduce(0) { $0 + $1.found }
+            guard self.defaults.object(forKey: key) as? Int != total else { return }
+            UserProfileRepository.setFoundCount(total, uid: myUID) { [weak self] result in
+                switch result {
+                case .failure(let error):
+                    print("書いた言葉の累計の保存に失敗: \(error)")   // 次に数が変わったときにやり直す
+                case .success:
+                    Task { @MainActor in self?.defaults.set(total, forKey: key) }
+                }
             }
         }
     }
@@ -281,7 +308,10 @@ final class FriendsStore: ObservableObject {
             goodPoints: goodPoints
         )
         friends[index].photos.append(photo)
-        if word != nil { friends[index].found += 1 }   // 「！ 見つけた」に数える（端末内だけの数）
+        if word != nil {
+            friends[index].found += 1   // 「！ 見つけた」に数える
+            syncFoundTotal()
+        }
         friends[index].lastUpdatedAt = now
 
         guard AppConfig.photoUploadEnabled, let myUID, let jpeg = image.jpegData(compressionQuality: 0.85) else { return }
@@ -384,6 +414,7 @@ final class FriendsStore: ObservableObject {
         friends[f].found = photos.filter { $0.word != nil }.count
         friends[f].foundBy = photos.filter { $0.friendWord != nil }.count
         friends[f].receivedWords = photos.compactMap(\.friendWord)
+        syncFoundTotal()
     }
 
     /// 写真に自分のいいところ（！）を1つ書く。1枚につき1回だけ。すでに書いていたら何もしない。
@@ -416,7 +447,10 @@ final class FriendsStore: ObservableObject {
         guard let f = friends.firstIndex(where: { $0.id == friendID }) else { return }
         if let removed = friends[f].photos.first(where: { $0.id == photoID }) {
             // 数え直さず、消した写真ぶんだけ引く（サンプルの友達の固定の数も壊さない）
-            if removed.word != nil { friends[f].found = max(0, friends[f].found - 1) }
+            if removed.word != nil {
+                friends[f].found = max(0, friends[f].found - 1)
+                syncFoundTotal()
+            }
             if let theirs = removed.friendWord {
                 friends[f].foundBy = max(0, friends[f].foundBy - 1)
                 if let i = friends[f].receivedWords.firstIndex(of: theirs) { friends[f].receivedWords.remove(at: i) }

@@ -29,7 +29,10 @@ struct FriendProfileView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
-        .task { friends.loadProfileWords(friendID: friendID) }
+        .task {
+            friends.refreshProfile(friendID: friendID)
+            friends.loadProfileWords(friendID: friendID)
+        }
         .alert(
             "\(friends.friend(id: friendID)?.name ?? "友達") を友達から削除しますか？",
             isPresented: $showDeleteConfirm
@@ -82,10 +85,10 @@ struct FriendProfileView: View {
 
     /// 「！ 見つけた 8」「¡ 見つけられた 12」。数だけを見せる。この友達について数える。
     /// - ¡ 見つけられた：この友達がもらった言葉の数（下の丸と同じ。ほかの友達からのものも含む）。
-    /// - ！ 見つけた：この友達が、自分に書いてくれた言葉の数（自分とのアルバムの分だけ）。
+    /// - ！ 見つけた：この友達が書いた言葉の累計（自分以外の相手に書いたものも含む）。まだ分からないときは、自分に書いてくれた数。
     /// サンプルの友達（UIDなし）は、決まった数を出す。
     private func counts(_ friend: Friend) -> some View {
-        let found = friend.uid == nil ? friend.found : friend.foundBy
+        let found = friend.uid == nil ? friend.found : (friend.totalFound ?? friend.foundBy)
         let foundBy = friend.uid == nil ? friend.foundBy : receivedWords(friend).count
         return VStack(alignment: .leading, spacing: Spacing.s12) {
             MarkHeading(mark: .found, count: found)

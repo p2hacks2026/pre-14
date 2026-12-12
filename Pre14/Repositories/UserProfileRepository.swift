@@ -40,6 +40,21 @@ enum UserProfileRepository {
             }
     }
 
+    /// 自分が書いた言葉の累計（全部の友達ぶん）を、自分のプロフィールに保存する。友達のプロフィールの「！ 見つけた」に出る。
+    static func setFoundCount(
+        _ count: Int,
+        uid: String,
+        completion: @escaping FirestoreRepository.Completion<Void>
+    ) {
+        guard Firebase.auth.currentUser?.uid == uid else {
+            completion(.failure(FirestoreRepositoryError.notCurrentUser))
+            return
+        }
+        Firebase.db.collection("users").document(uid).updateData(["foundCount": count]) { error in
+            if let error { completion(.failure(error)) } else { completion(.success(())) }
+        }
+    }
+
     static func save(
         _ profile: UserProfile,
         completion: @escaping FirestoreRepository.Completion<Void>

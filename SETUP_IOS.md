@@ -120,7 +120,7 @@ firebase deploy --only firestore:rules,storage --project <project-id>
 
 ## 友達のプロフィール v2（Figma Prototype v2「02 友達のページ」）
 
-- アイコン・名前・@IDを中央に、「！ 見つけた N」「¡ 見つけられた N」の数、その下にもらった言葉の丸（`WordCluster`）。数は、この友達について数える：「¡ 見つけられた」は、この友達がもらった言葉の数（丸と同じ。ほかの友達からのものも含む）、「！ 見つけた」は、この友達が自分に書いてくれた言葉の数（`Friend.foundBy`。自分とのアルバムの分だけ）。右上の「…」から友達を削除する。リマインダー、所在地・星座・MBTI・一言は、v2でなくした。
+- アイコン・名前・@IDを中央に、「！ 見つけた N」「¡ 見つけられた N」の数、その下にもらった言葉の丸（`WordCluster`）。数は、この友達について数える：「¡ 見つけられた」は、この友達がもらった言葉の数（丸と同じ。ほかの友達からのものも含む）、「！ 見つけた」は、この友達が書いた言葉の累計（自分以外の相手に書いたものも含む）。各自が、自分が書いた言葉の累計を `users/{自分のUID}.foundCount` に保存して（`FriendsStore.syncFoundTotal`、数が変わって2秒あけて）、友達のプロフィールで読む。まだ保存していない友達は、自分に書いてくれた数（`Friend.foundBy`）を出す。右上の「…」から友達を削除する。リマインダー、所在地・星座・MBTI・一言は、v2でなくした。
 - 言葉は、その友達がもらった言葉すべて（ほかの友達からのものも含む。写真は見えず、言葉だけ）。`users/{友達のUID}/receivedWords/{アルバムID}_{写真ID}` に、`word`・`fromUID`・`createdAt` を持つ。書いた本人が、同じアルバムの相手に向けて、写真の `goodPoints` に書いた言葉と同じものだけ、1回だけ足せる（ルールで確認）。読み取りは、認証済みのユーザーなら誰でもできる。書いた人の名前は、画面には出さない。
 - 足すのは `ReceivedWordRepository.publish`（`FriendsStore.publishWord`）。言葉を書いたとき、写真を送ったとき、写真を読み込んだとき（これまでの言葉の補い）に呼ぶ。足し終えたものは端末に覚えて（`publishedWordIDs`）、2回目以降は何もしない。読むのは `FriendsStore.loadProfileWords`。読み込めるまでは、自分が書いた言葉だけを出す。サンプルの友達は `Friend.receivedWords`。数は `Friend.found` / `Friend.foundBy`（その友達との数）。
 - ルールを変えたので、`firebase deploy --only firestore:rules --project pre-14` で公開するまで、言葉は足せない（読み込みは、空になるだけ）。
