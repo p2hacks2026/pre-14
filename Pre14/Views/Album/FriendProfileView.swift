@@ -88,27 +88,18 @@ struct FriendProfileView: View {
     /// - ！ 見つけた：この友達が書いた言葉の累計（自分以外の相手に書いたものも含む）。まだ分からないときは、自分に書いてくれた数。
     /// サンプルの友達（UIDなし）は、決まった数を出す。
     private func counts(_ friend: Friend) -> some View {
-        let found = friend.uid == nil ? friend.found : (friend.totalFound ?? friend.foundBy)
-        let foundBy = friend.uid == nil ? friend.foundBy : receivedWords(friend).count
-        return VStack(alignment: .leading, spacing: Spacing.s12) {
-            MarkHeading(mark: .found, count: found)
-            MarkHeading(mark: .foundBy, count: foundBy)
+        VStack(alignment: .leading, spacing: Spacing.s12) {
+            MarkHeading(mark: .found, count: friends.foundCount(of: friend))
+            MarkHeading(mark: .foundBy, count: friends.foundByCount(of: friend))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.leading, Spacing.s4)
     }
 
-    /// その友達がもらった言葉すべて（ほかの友達からのものも含む。写真は見えない）。
-    /// 読み込めるまでは、自分が書いた言葉だけを出す。サンプルの友達は、決まった言葉を出す。
-    private func receivedWords(_ friend: Friend) -> [String] {
-        friends.profileWords[friend.id]
-            ?? (friend.uid == nil ? friend.receivedWords : friend.photos.compactMap(\.word))
-    }
-
     /// もらった言葉の丸。
     @ViewBuilder
     private func words(_ friend: Friend) -> some View {
-        let received = receivedWords(friend)
+        let received = friends.receivedWords(of: friend)
         if received.isEmpty {
             Text("まだ言葉がありません。いいところが書かれると、ここに集まります")
                 .textStyle(.callout)
