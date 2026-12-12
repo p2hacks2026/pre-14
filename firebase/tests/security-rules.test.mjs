@@ -315,6 +315,23 @@ describe('goodPoints update on an existing photo', () => {
   });
 });
 
+describe('foundCount on a user profile', () => {
+  const profileRef = (uid) =>
+    doc(testEnvironment.authenticatedContext(uid).firestore(), 'users', uid);
+
+  it('lets the owner keep a non-negative integer total, and nothing else', async () => {
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'users', 'member-a'), { name: 'a' });
+    });
+    await assertSucceeds(updateDoc(profileRef('member-a'), { foundCount: 3 }));
+    await assertSucceeds(updateDoc(profileRef('member-a'), { foundCount: 0 }));
+    await assertFails(updateDoc(profileRef('member-a'), { foundCount: -1 }));
+    await assertFails(updateDoc(profileRef('member-a'), { foundCount: '3' }));
+    await assertFails(updateDoc(profileRef('member-a'), { foundCount: 1.5 }));
+    await assertFails(updateDoc(profileRef('member-b'), { foundCount: 3 }));
+  });
+});
+
 describe('receivedWords on a profile', () => {
   const wordID = `${albumId}_${photoId}`;
   const wordRef = (context, toUID) =>

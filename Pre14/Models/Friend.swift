@@ -56,6 +56,8 @@ struct Friend: Identifiable, Equatable {
     var foundBy = 0
     /// この友達がもらった言葉（友達のプロフィールに丸で並べる）。データができるまでは空で、サンプルだけ値あり。
     var receivedWords: [String] = []
+    /// この友達が書いた言葉の累計（自分以外の相手に書いたものも含む）。友達のプロフィールの「！ 見つけた」に出す。nil = まだ分からない。
+    var totalFound: Int?
 
     var initial: String { String(name.prefix(1)) }
 

@@ -35,7 +35,7 @@ service cloud.firestore {
 
     function validUserProfile(data) {
       return data.keys().hasOnly([
-          'name', 'iconURL', 'publicID', 'zodiacSign', 'mbti', 'location', 'bio'
+          'name', 'iconURL', 'publicID', 'zodiacSign', 'mbti', 'location', 'bio', 'foundCount'
         ])
         && data.name is string
         && (!('iconURL' in data) || data.iconURL == null || data.iconURL is string)
@@ -45,7 +45,11 @@ service cloud.firestore {
         && (!('zodiacSign' in data) || data.zodiacSign == null || data.zodiacSign is string)
         && (!('mbti' in data) || data.mbti == null || data.mbti is string)
         && (!('location' in data) || data.location == null || data.location is string)
-        && (!('bio' in data) || data.bio == null || data.bio is string);
+        && (!('bio' in data) || data.bio == null || data.bio is string)
+        // 自分が書いた言葉の累計（全部の友達ぶん）。友達のプロフィールの「！ 見つけた」に出す。
+        && (!('foundCount' in data)
+          || data.foundCount == null
+          || (data.foundCount is int && data.foundCount >= 0));
     }
 
     function hasMatchingPublicID(uid) {
