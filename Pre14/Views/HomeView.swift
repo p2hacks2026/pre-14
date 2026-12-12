@@ -18,9 +18,12 @@ struct HomeView: View {
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: Spacing.s16) {
-                        Text("¡Charmicle!")
-                            .textStyle(.titleLarge)
-                            .foregroundStyle(Color.textSub)
+                        // アプリのロゴ（地が透明）。ライトでは紺の文字、ダークではクリーム色の文字の版を、アセットが出し分ける。
+                        Image("Logo")
+                            .resizable()
+                            .scaledToFit()
+                            .frame(height: 40)
+                            .accessibilityLabel("¡Charmicle!")
                             .padding(.bottom, Spacing.s8)
 
                         sectionLabel("自分")
