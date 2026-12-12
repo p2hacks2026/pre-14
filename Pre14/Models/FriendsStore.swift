@@ -27,6 +27,10 @@ final class FriendsStore: ObservableObject {
     private let iconURLsKey = "friendIconURLs"          // 相手のUID → 端末に保存した iconURL
     private let publishedWordsKey = "publishedWordIDs"  // 相手のプロフィールに足し終えた「友達ID_写真ID」
     private var myUID: String?
+    /// 自分が入っているアルバムの見張り。招待した側にも、相手が招待を使った（アルバムができた）ことが届く。
+    private var albumListener: ListenerRegistration?
+    private var knownAlbumIDs: Set<String>?
+    private var watchedUID: String?
     private var foundSyncTask: Task<Void, Never>?
     private lazy var publishedWordIDs = Set(defaults.stringArray(forKey: publishedWordsKey) ?? [])
     private var publishingWordIDs: Set<String> = []     // 足している最中の「友達ID_写真ID」
@@ -142,6 +146,7 @@ final class FriendsStore: ObservableObject {
     /// 自分が入っているアルバムを読み込み、相手のプロフィールを取って友達にする。
     func reload(myUID: String) {
         self.myUID = myUID
+        watchAlbums(myUID: myUID)
         FirestoreRepository.fetchAlbums(for: myUID) { [weak self] result in
             switch result {
             case .failure(let error):
@@ -151,6 +156,27 @@ final class FriendsStore: ObservableObject {
                 Task { @MainActor in self?.load(albums, myUID: myUID) }
             }
         }
+    }
+
+    /// 自分が入っているアルバムが増えたら、一覧を読み直す（招待した側が、手動で更新しなくても友達を見られる）。
+    /// 最初の読み込みでは読み直さない。写真の追加などでアルバムが更新されたときも、増えたときだけ反応する。
+    private func watchAlbums(myUID: String) {
+        guard watchedUID != myUID else { return }
+        albumListener?.remove()
+        watchedUID = myUID
+        knownAlbumIDs = nil
+        albumListener = Firebase.db.collection("albums")
+            .whereField("memberUIDs", arrayContains: myUID)
+            .addSnapshotListener { [weak self] snapshot, error in
+                guard let snapshot, error == nil else { return }
+                let ids = Set(snapshot.documents.map(\.documentID))
+                Task { @MainActor in
+                    guard let self, self.watchedUID == myUID else { return }
+                    defer { self.knownAlbumIDs = ids }
+                    guard let known = self.knownAlbumIDs, !ids.subtracting(known).isEmpty else { return }
+                    self.reload(myUID: myUID)
+                }
+            }
     }
 
     private func load(_ albums: [Album], myUID: String) {
