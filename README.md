@@ -60,7 +60,7 @@
 
 ## スクリーンショット(任意)
 
-| オンボーディング | ホーム | カメラ | いいところを書く | 写真の詳細 | 友達のプロフィール |
+| オンボーディング | ホーム | カメラ | いいところを書く | 写真の詳細 | My（自分のプロフィール） |
 |---|---|---|---|---|---|
 | <img src="docs/screenshots/onboarding.png" width="160"> | <img src="docs/screenshots/home.png" width="160"> | <img src="docs/screenshots/camera.png" width="160"> | <img src="docs/screenshots/write.png" width="160"> | <img src="docs/screenshots/photo-detail.png" width="160"> | <img src="docs/screenshots/profile.png" width="160"> |
 
