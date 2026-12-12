@@ -36,6 +36,7 @@
 		AD935A7476B3CA4C71DEBD45 /* AlbumRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4BDA773CD43DBDC936409BCA /* AlbumRepository.swift */; };
 		B1616D0EA06FCF86CABF7979 /* AppColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = C35AD9CA89E01E1D988BB0B4 /* AppColors.swift */; };
 		BAA6B67C762F4AC38EE0F897 /* PhotoStorageRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43D5E7884389972100D90167 /* PhotoStorageRepository.swift */; };
+		CE3A8AF11BBF6F6B5222F681 /* ReceivedWordRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66076ADFCB99FD2B98F01756 /* ReceivedWordRepository.swift */; };
 		D158D9B43385EEDDDCDD5C3B /* FriendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CA0AACDFEF03D65C92BC544 /* FriendCard.swift */; };
 		E330D5AD4F0CA59EF43F7433 /* ComponentsPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99397054DB039AC6941E0C2D /* ComponentsPreview.swift */; };
 		E4708C4AD76EC1866CCCD60A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 70EC13A5B13770F2668032A8 /* Assets.xcassets */; };
@@ -76,6 +77,7 @@
 		3A0EB00DF3DF3E7F9E141BB8 /* Pre14.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Pre14.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3CA0AACDFEF03D65C92BC544 /* FriendCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriendCard.swift; sourceTree = "<group>"; };
 		43D5E7884389972100D90167 /* PhotoStorageRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoStorageRepository.swift; sourceTree = "<group>"; };
+		66076ADFCB99FD2B98F01756 /* ReceivedWordRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceivedWordRepository.swift; sourceTree = "<group>"; };
 		4BDA773CD43DBDC936409BCA /* AlbumRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumRepository.swift; sourceTree = "<group>"; };
 		4D057A168233500DFE5789F1 /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 		604E289EBE2D0048B585AAB8 /* .gitkeep */ = {isa = PBXFileReference; path = .gitkeep; sourceTree = "<group>"; };
@@ -202,6 +204,7 @@
 				94666426D01C8902C218CA3C /* FirestoreRepositoryError.swift */,
 				E38A862DE9EA7AB9D636EC03 /* PhotoRepository.swift */,
 				43D5E7884389972100D90167 /* PhotoStorageRepository.swift */,
+				66076ADFCB99FD2B98F01756 /* ReceivedWordRepository.swift */,
 				D277176656DCF5AA9F4F5E41 /* UserProfileRepository.swift */,
 				2B3997A15013190A7CA17A74 /* InviteRepository.swift */,
 			);
@@ -396,6 +399,7 @@
 				F551107F6A83BD3A5791A0BF /* IconButton.swift in Sources */,
 				A8BA349B1B0DA3F069C699CA /* PhotoRepository.swift in Sources */,
 				BAA6B67C762F4AC38EE0F897 /* PhotoStorageRepository.swift in Sources */,
+				CE3A8AF11BBF6F6B5222F681 /* ReceivedWordRepository.swift in Sources */,
 				13127946F980DF6A5C60CAE0 /* PhotoThumbnail.swift in Sources */,
 				9465B75BEB89D0E56B650B70 /* Pre14App.swift in Sources */,
 				156B7BBF42139BB50AED3AD9 /* UserProfileRepository.swift in Sources */,

@@ -29,6 +29,7 @@ struct FriendProfileView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .task { friends.loadProfileWords(friendID: friendID) }
         .alert(
             "\(friends.friend(id: friendID)?.name ?? "友達") を友達から削除しますか？",
             isPresented: $showDeleteConfirm
@@ -89,17 +90,20 @@ struct FriendProfileView: View {
         .padding(.leading, Spacing.s4)
     }
 
-    /// もらった言葉の丸。
+    /// もらった言葉の丸。その友達がもらった言葉すべて（ほかの友達からのものも含む。写真は見えない）。
+    /// 読み込めるまでは、自分が書いた言葉だけを出す。サンプルの友達は、決まった言葉を出す。
     @ViewBuilder
     private func words(_ friend: Friend) -> some View {
-        if friend.receivedWords.isEmpty {
+        let received = friends.profileWords[friend.id]
+            ?? (friend.uid == nil ? friend.receivedWords : friend.photos.compactMap(\.word))
+        if received.isEmpty {
             Text("まだ言葉がありません。いいところが書かれると、ここに集まります")
                 .textStyle(.callout)
                 .foregroundStyle(Color.textSub)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 120)
         } else {
-            WordCluster(words: friend.receivedWords)
+            WordCluster(words: received)
         }
     }
 }

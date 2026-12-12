@@ -315,6 +315,59 @@ describe('goodPoints update on an existing photo', () => {
   });
 });
 
+describe('receivedWords on a profile', () => {
+  const wordID = `${albumId}_${photoId}`;
+  const wordRef = (context, toUID) =>
+    doc(context.firestore(), 'users', toUID, 'receivedWords', wordID);
+  const wordData = (fromUID, word = 'やさしい') => ({
+    word,
+    fromUID,
+    createdAt: serverTimestamp(),
+  });
+
+  beforeEach(async () => {
+    await testEnvironment.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(doc(context.firestore(), 'albums', albumId, 'photos', photoId), {
+        'goodPoints.member-a': 'やさしい',
+      });
+    });
+  });
+
+  it('lets the writer publish the same word to the other member once', async () => {
+    const a = testEnvironment.authenticatedContext('member-a');
+    await assertSucceeds(setDoc(wordRef(a, 'member-b'), wordData('member-a')));
+    await assertFails(setDoc(wordRef(a, 'member-b'), wordData('member-a')));
+  });
+
+  it('rejects a word that differs from the photo, spoofed writers, and self gifts', async () => {
+    const a = testEnvironment.authenticatedContext('member-a');
+    await assertFails(setDoc(wordRef(a, 'member-b'), wordData('member-a', 'ちがう言葉')));
+    await assertFails(setDoc(wordRef(a, 'member-b'), wordData('member-b')));
+    await assertFails(setDoc(wordRef(a, 'member-a'), wordData('member-a')));
+    await assertFails(setDoc(wordRef(a, 'member-b'), { ...wordData('member-a'), extra: 1 }));
+    await assertFails(
+      setDoc(wordRef(a, 'member-b'), { ...wordData('member-a'), createdAt: new Date('2020-01-01') }),
+    );
+  });
+
+  it('rejects outsiders and recipients who are not in the album', async () => {
+    const a = testEnvironment.authenticatedContext('member-a');
+    const outsider = testEnvironment.authenticatedContext('outsider');
+    await assertFails(setDoc(wordRef(a, 'outsider'), wordData('member-a')));
+    await assertFails(setDoc(wordRef(outsider, 'member-b'), wordData('outsider')));
+  });
+
+  it('is readable by any signed-in user but never editable', async () => {
+    const a = testEnvironment.authenticatedContext('member-a');
+    await assertSucceeds(setDoc(wordRef(a, 'member-b'), wordData('member-a')));
+    const other = testEnvironment.authenticatedContext('someone-else');
+    await assertSucceeds(getDocs(collection(other.firestore(), 'users', 'member-b', 'receivedWords')));
+    await assertFails(updateDoc(wordRef(a, 'member-b'), { word: 'かえた' }));
+    const anonymous = testEnvironment.unauthenticatedContext();
+    await assertFails(getDocs(collection(anonymous.firestore(), 'users', 'member-b', 'receivedWords')));
+  });
+});
+
 describe('album Storage access', () => {
   it('allows both members to read, upload, and delete album photos', async () => {
     for (const uid of albumData.memberUIDs) {
