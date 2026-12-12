@@ -50,14 +50,9 @@
 また、アルバムを開くと出会って何日目か表示されます。
 
 ## スクリーンショット(任意)
-<!--
-画像は docs/screenshots/ に置いて、下の例のように貼る（ホーム／カメラ／いいところを書く／写真の詳細／My／友達のプロフィール）。
-GitHubのエディタに画像をドラッグ&ドロップして貼ってもよい。
-
-| ホーム | カメラ | いいところを書く | 友達のプロフィール |
-|---|---|---|---|
-| <img src="docs/screenshots/home.png" width="200"> | <img src="docs/screenshots/camera.png" width="200"> | <img src="docs/screenshots/write.png" width="200"> | <img src="docs/screenshots/profile.png" width="200"> |
--->
+| ホーム | カメラ | いいところを書く | 写真の詳細 | 友達のプロフィール |
+|---|---|---|---|---|
+| <img src="docs/screenshots/home.png" width="160"> | <img src="docs/screenshots/camera.png" width="160"> | <img src="docs/screenshots/write.png" width="160"> | <img src="docs/screenshots/photo-detail.png" width="160"> | <img src="docs/screenshots/profile.png" width="160"> |
 
 ## 開発体制
 
