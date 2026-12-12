@@ -51,7 +51,7 @@ struct PhotoDetailView: View {
                 friends.addMyWord(text, photoID: selectedID, friendID: friendID, myUID: store.uid)
             }
             .presentationDetents([.height(320)])
-            .appSheetStyle()
+            .appSheet()
         }
         .appConfirmDialog(
             isPresented: $showDeleteConfirm,
